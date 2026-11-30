@@ -14,7 +14,7 @@ export const CAR = {
   ],
 };
 
-export const START_MILES = 33086;
+export const START_MILES = 34000;
 
 export const FACTORY = { brakeFluidMonths: 24 };
 

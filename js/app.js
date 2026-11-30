@@ -107,12 +107,20 @@ function ago(dateStr) {
 }
 
 // ---------------------------------------------------------------- shell
-function toast(msg) {
+function toast(msg, undo) {
   const t = $('#toast');
   t.textContent = msg;
+  toast.undo = undo || null;
+  if (undo) {
+    const b = document.createElement('button');
+    b.textContent = 'Undo';
+    b.dataset.act = 'undo';
+    t.append(' ', b);
+  }
+  t.classList.toggle('has-undo', !!undo);
   t.classList.add('show');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('show'), 2600);
+  toast.t = setTimeout(() => { t.classList.remove('show'); toast.undo = null; }, undo ? 7000 : 2600);
 }
 
 function openSheet(html) {
@@ -171,6 +179,12 @@ function homeView() {
   if (isIOS() && !isStandalone() && !installDismissed)
     banners += `<div class="banner warn"><b>Open this from your Home Screen icon.</b> Safari and the Home Screen app keep separate data. Steps are under More.
       <button class="link" data-act="dismiss-install">Dismiss</button></div>`;
+  if (m.latest && m.daysSince >= 7)
+    banners += m.rate
+      ? `<div class="banner"><b>Still about ${fmtN(m.cur)} mi?</b> You last entered mileage ${m.daysSince} days ago.
+          <div class="btns tight"><button class="btn primary" data-act="confirm-miles">Yes, that's right</button><button class="btn ghost" data-act="update-miles">Change it</button></div></div>`
+      : `<div class="banner"><b>Mileage is ${m.daysSince} days old.</b> Update it so I can estimate between visits.
+          <div class="btns tight"><button class="btn primary" data-act="update-miles">Update mileage</button></div></div>`;
   const nRec = openRecalls().length;
   if (nRec)
     banners += `<div class="banner warn"><b>${plural(nRec, 'open recall')} for your model year.</b> <a href="#/recalls">See details</a></div>`;
@@ -186,9 +200,11 @@ function homeView() {
       <span class="main"><span class="name">${esc(it.name)}</span><span class="sub">${esc(sub)}</span></span>
       <span class="side"><span class="when">${whenText(e, m)}</span><span class="cost">${costLine(e) || '<i>No price yet</i>'}</span></span>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-    return e.status === 'check'
-      ? `<button class="row s-check" data-act="resolve" data-id="${it.id}">${inner}</button>`
-      : `<a class="row s-${e.status}" href="#/item/${it.id}">${inner}</a>`;
+    if (e.status === 'check') return `<button class="row s-check" data-act="resolve" data-id="${it.id}">${inner}</button>`;
+    const link = `<a class="row s-${e.status}" href="#/item/${it.id}">${inner}</a>`;
+    return (e.status === 'overdue' || e.status === 'soon') && it.kind !== 'record' && it.kind !== 'cardue'
+      ? `<div class="rowwrap">${link}<button class="quick" data-act="done" data-id="${it.id}">Done today</button></div>`
+      : link;
   };
   const groups = C.GROUPS.map(([k, label]) =>
     by[k].length
@@ -329,10 +345,30 @@ function historyView() {
   const yr = String(new Date().getFullYear());
   const total = hist.reduce((a, h) => a + (h.cost || 0), 0);
   const thisYear = hist.filter((h) => h.date && h.date.startsWith(yr)).reduce((a, h) => a + (h.cost || 0), 0);
+  // Entries saved together at one visit show as one block.
+  const visits = new Map();
+  hist.forEach((h) => { if (h.visit) visits.set(h.visit, [...(visits.get(h.visit) || []), h]); });
+  const seen = new Set();
+  const blocks = [];
+  for (const h of hist) {
+    if (h.visit && visits.get(h.visit).length > 1) {
+      if (seen.has(h.visit)) continue;
+      seen.add(h.visit);
+      blocks.push({ visit: visits.get(h.visit) });
+    } else if (blocks.length && blocks[blocks.length - 1].singles) blocks[blocks.length - 1].singles.push(h);
+    else blocks.push({ singles: [h] });
+  }
+  const html = blocks.map((b) => {
+    if (b.singles) return `<div class="list">${b.singles.map((h) => entryRow(h, true)).join('')}</div>`;
+    const first = b.visit[0];
+    const sum = b.visit.reduce((a, h) => a + (h.cost || 0), 0);
+    const shop = (b.visit.find((h) => h.shop) || {}).shop;
+    return `<div class="list visit"><div class="vhead"><b>${fmtDate(first.date) || 'Date not known'}</b>${shop ? ' · ' + esc(shop) : ''}${first.miles != null ? ' · ' + fmtN(first.miles) + ' mi' : ''}<span>${plural(b.visit.length, 'item')}${sum ? ' · ' + money(sum) : ''}</span></div>${b.visit.map((h) => entryRow(h, true)).join('')}</div>`;
+  }).join('');
   return `<h1 class="title">History</h1>
     <div class="totals"><div><div class="lbl">Spent in ${yr}</div><div class="big">${money(thisYear)}</div></div>
     <div><div class="lbl">All time</div><div class="big">${money(total)}</div></div></div>
-    ${hist.length ? `<div class="list">${hist.map((h) => entryRow(h, true)).join('')}</div>` : '<p class="muted">Nothing here yet. Mark an item done and it shows up here.</p>'}`;
+    ${hist.length ? html : '<p class="muted">Nothing here yet. Mark an item done and it shows up here.</p>'}`;
 }
 
 // ---------------------------------------------------------------- MORE
@@ -530,6 +566,7 @@ function milesSheet() {
   openSheet(`<h2>Update mileage</h2>
     <p class="muted small">${m.latest ? `Last entered: ${fmtN(m.latest.miles)} mi, ${ago(m.latest.date)}.` : ''}</p>
     <label class="field">Odometer now<input id="f-miles" type="text" inputmode="numeric" pattern="[0-9]*" value="${m.cur ?? ''}" data-focus></label>
+    <p class="muted small">Tip: touch and hold the box, then tap Scan Text to read the number from your dash with the camera.</p>
     <p class="err" id="f-err"></p>
     <div class="btns"><button class="btn primary" data-act="save-miles">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
   const f = $('#f-miles');
@@ -545,6 +582,10 @@ function doneSheet(id) {
       <label class="field">Date<input id="d-date" type="date" max="${C.today()}" value="${C.today()}"></label>
       <label class="field">Mileage<input id="d-miles" type="text" inputmode="numeric" value="${cur ?? ''}" data-def="${cur ?? ''}"></label></div>
     <p class="muted small" id="d-hint">Not today? Change the date and the mileage.</p>
+    <details><summary>Also done at the same visit</summary>
+      <div class="checks">${ORDER.filter((x) => x !== id && ITEMS[x].kind !== 'cardue')
+        .map((x) => `<label class="chk"><input type="checkbox" class="also" value="${x}"><span>${esc(C.effectiveItem(ITEMS[x], S.over[x], S.settings).name)}</span></label>`).join('')}</div>
+    </details>
     <details><summary>Cost, shop, notes, receipt (optional)</summary>
       <label class="field">Cost<input id="d-cost" type="text" inputmode="decimal" placeholder="$"></label>
       <label class="field">Where<input id="d-shop" type="text" placeholder="Shop or DIY"></label>
@@ -739,6 +780,20 @@ function mileageEvent() {
   ];
 }
 
+async function undoDone(created, mrec, prevTires) {
+  for (const e of created) {
+    await DB.remove('history', e.id);
+    S.history = S.history.filter((h) => h.id !== e.id);
+  }
+  if (mrec) {
+    await DB.remove('mileage', mrec.id);
+    S.mileage = S.mileage.filter((x) => x.id !== mrec.id);
+  }
+  if (prevTires) await saveOver('tires', { extra: prevTires });
+  toast('Undone');
+  render();
+}
+
 async function runRecallCheck(manual) {
   try {
     const res = await R.checkRecalls(S.settings.vin);
@@ -754,6 +809,21 @@ async function runRecallCheck(manual) {
 // ---------------------------------------------------------------- actions
 const A = {
   'close-sheet': () => closeSheet(),
+  undo: () => {
+    const fn = toast.undo;
+    $('#toast').classList.remove('show');
+    toast.undo = null;
+    if (fn) return fn();
+  },
+  'confirm-miles': async () => {
+    const m = ctx().m;
+    if (!m.rate) return;
+    const rec = { date: C.today(), miles: m.cur, source: 'confirm' };
+    rec.id = await DB.put('mileage', rec);
+    S.mileage.push(rec);
+    toast('Mileage confirmed');
+    render();
+  },
   'dismiss-install': () => { installDismissed = true; render(); },
   'update-miles': () => milesSheet(),
   'save-miles': async () => {
@@ -785,17 +855,29 @@ const A = {
     if (photoFile) {
       try { photo = await readPhoto(photoFile); } catch { return (err.textContent = "Couldn't read that photo. Try another."); }
     }
-    const entry = { itemId: id, date, miles: miles != null ? Math.round(miles) : null, cost, shop, notes, photo, source: 'done', createdAt: Date.now() };
-    entry.id = await DB.put('history', entry);
-    S.history.push(entry);
-    if (entry.miles != null && entry.miles !== def) {
-      const mrec = { date, miles: entry.miles, source: 'done' };
+    const visit = Date.now();
+    const ids = [id, ...[...document.querySelectorAll('.also:checked')].map((c) => c.value)];
+    const created = [];
+    for (const [i, itemId] of ids.entries()) {
+      const entry = { itemId, date, miles: miles != null ? Math.round(miles) : null, cost: i === 0 ? cost : null, shop, notes, photo: i === 0 ? photo : null, source: 'done', createdAt: visit, visit: ids.length > 1 ? visit : null };
+      entry.id = await DB.put('history', entry);
+      S.history.push(entry);
+      created.push(entry);
+    }
+    let mrec = null;
+    const m0 = miles != null ? Math.round(miles) : null;
+    if (m0 != null && m0 !== def) {
+      mrec = { date, miles: m0, source: 'done' };
       mrec.id = await DB.put('mileage', mrec);
       S.mileage.push(mrec);
     }
-    if (id === 'tires') await saveOver('tires', { extra: {} });
+    let prevTires = null;
+    if (ids.includes('tires')) {
+      prevTires = (S.over.tires || {}).extra || {};
+      await saveOver('tires', { extra: {} });
+    }
     closeSheet();
-    toast('Marked done');
+    toast(ids.length > 1 ? `${plural(ids.length, 'item')} marked done` : 'Marked done', () => undoDone(created, mrec, prevTires));
     render();
   },
   interval: (t) => intervalSheet(t.dataset.id),

@@ -86,7 +86,10 @@ section { margin-top: 18px; }
   position: relative; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px 10px 18px;
   color: var(--text); border-bottom: 1px solid var(--line); width: 100%; text-align: left; background: none; font: inherit; border-left: 0; border-right: 0; border-top: 0;
 }
-.list > .row:last-child { border-bottom: 0; }
+.list > .row:last-child, .list > .rowwrap:last-child { border-bottom: 0; }
+.rowwrap { border-bottom: 1px solid var(--line); }
+.rowwrap .row { border-bottom: 0; }
+.quick { display: block; width: calc(100% - 24px); margin: 0 12px 10px; min-height: 44px; border: 1.5px solid var(--line); background: transparent; color: var(--accent); border-radius: 12px; font: inherit; font-weight: 700; }
 .row .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ok); opacity: 0.35; }
 .row.s-overdue .bar { background: var(--red); opacity: 1; } .row.s-soon .bar { background: #f0a000; opacity: 1; }
 .row.s-check .bar { background: transparent; border-left: 6px dashed var(--ok); }
@@ -183,3 +186,14 @@ input:focus { outline: 3px solid var(--accent); outline-offset: 0; }
 .conf.c-unchecked { background: var(--red-bg); color: var(--red); border-color: var(--red); }
 .conf.c-widely { background: #d9f3e0; color: #0b5a22; border-color: transparent; }
 @media (prefers-color-scheme: dark) { .conf.c-widely { background: #12301b; color: #6fe08c; } }
+
+.list.visit { margin-top: 10px; }
+.vhead { padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--line); font-size: 15px; display: flex; flex-wrap: wrap; gap: 0 4px; }
+.vhead span { margin-left: auto; color: var(--muted); font-weight: 600; }
+.list + .list { margin-top: 10px; }
+.btns.tight { margin-top: 10px; flex-direction: row; } .btns.tight .btn { flex: 1; min-height: 48px; padding: 0 12px; }
+.checks { display: grid; gap: 2px; margin-top: 6px; }
+.chk { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; }
+.chk input { width: 24px; height: 24px; flex: 0 0 24px; accent-color: var(--accent); }
+#toast.has-undo { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
+#toast button { background: none; border: 0; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; min-height: 36px; padding: 0 4px; }
