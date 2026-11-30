@@ -1,4 +1,4 @@
-# G20 330i xDrive (B48, ~34k mi, JB4, Ohio): brakes, brake fluid, tires, 12V battery, intake carbon cleaning
+# G20 330i xDrive (B48, ~34k mi, JB4, cold winters): brakes, brake fluid, tires, 12V battery, intake carbon cleaning
 
 Method and limits (read first): The session network blocked every page fetch (bimmerpost subdomains, tirerack.com, bmwtechinfo.bmwgroup.com all failed DNS: "outside the session's allowed network domains"). Everything below comes from WebSearch result text only. No thread was opened, so most forum posts have NO verifiable date, author mileage or full context. The search tool also returned very little G20-specific Bimmerpost/Reddit content. Where I found only one source or only vendor pages, I say so. Where independent agreement is counted, "independent" means different organizations/authors, and parts vendors repeating each other count as one marketing-aligned voice. Nothing here is a primary BMW owner's-manual quote for the US G20; BMW booklet claims in the task brief were not re-verified.
 
@@ -63,14 +63,14 @@ Tire-shop and AWD guides agree (at least 4 independent organizations) on matchin
 - Apex says a narrower setup is ideal for winter fitment. — [Apex G20 fitment](https://apexwheels.com/fitment-guides/bmw/3-series/bmw-g20-g21-3-series-wheel-and-tire-fitment-guide)
 
 ### Inferences
-- A winter set on all four corners is the consensus; no Ohio-specific source found.
+- A winter set on all four corners is the consensus; no region-specific source found.
 - The user's 225/40R19 93Y XL is a front size on a staggered set. If the car is actually square on 225/40R19 all around, that is not covered by any source found; confirm the placard.
 - Tolerance advice is unresolved: treat BMW manual as the authority and use about 2/32" (conservative) vs the 4/32" claim as low-confidence.
 
 ### Gaps
 - Run-flat vs non-run-flat: nothing found in these searches.
 - Tire Rack/Michelin/Continental pages could not be opened; no G20 owner's-manual text.
-- No Ohio winter-tire data.
+- No regional winter-tire data.
 
 ## 4. 12V battery: AGM, life, registration/coding, signs of failure, charging
 
@@ -85,7 +85,7 @@ Registration after replacement is widely stated, with forum and vendor sources a
 - A parts vendor says an unregistered battery commonly causes repeated warnings and IBS clamp corrosion causes intermittent faults (vendor, marketing). — [Euro Premium Parts](https://europremiumparts.com/en-de/blogs/buying-guides/bmw-battery-malfunction-causes-what-it-means-and-how-to-diagnose-it)
 
 ### Inferences
-- With a JB4 and cold Ohio winters, the likelihood of battery issues is plausible but not evidenced here.
+- With a JB4 and cold winters, the likelihood of battery issues is plausible but not evidenced here.
 
 ### Gaps
 - No expected life figure, no tender/charger advice, no G20 owner threads opened. BMW Fix: not verified whether US G20 330i uses AGM (widely assumed; no source opened).

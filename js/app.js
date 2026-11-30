@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.6 (Nov 30, 2026)';
+const APP_VERSION = '2.6.1 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

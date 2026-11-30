@@ -13,7 +13,6 @@ export const CAR = {
     ['Wheels', '19 inch M Sport, 225/40R19 93Y XL on all four corners (square)'],
     ['Tire pressure', '35 psi front, 42 psi rear, cold (matches your owner\'s manual for this tire size, up to 100 mph)'],
     ['Wheel bolts', '140 Nm (103 lb-ft), re-torque after about 50 miles (your notes, not checked in BMW data)'],
-    ['Home base', 'Mason, Ohio'],
   ],
 };
 

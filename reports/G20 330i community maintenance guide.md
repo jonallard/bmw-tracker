@@ -11,7 +11,7 @@ The research **could not open any forum thread, Reddit page, Bimmerpost, Turner,
 - **No Reddit result appeared at all.** Owner evidence is therefore thinner than it would be in reality.
 - **BMW booklet facts** in this report are the ones you supplied from the 2023 and 2025 US booklets. I did not reopen the PDFs. Booklet URLs surfaced in search: [2023 all-models](https://www.bmwusa.com/content/dam/bmw/marketUS/common/warranty-books/2023/BMW-MY-2023-All-Models-Maintenance-(On-line).pdf) and [MY26](https://www.bmwusa.com/content/dam/bmw/marketUS/common/warranty-books/2026/BMW_MY26_All_Models_Maintenance_with_BEVs_2025-09-25_ADA.pdf).
 - **Source counting rule used:** one count per distinct author or company. A retailer repeating the same copy across product pages (Turner's plug text appears on G20, G22 and F33 pages) is **one** source. Blogs of unclear authorship and content-farm pages are listed but not counted as independent evidence.
-- **Not researched at all:** cabin microfilter, stock engine air filter interval, key fob battery, and any Ohio-specific climate or salt data. The community column says so for those rows.
+- **Not researched at all:** cabin microfilter, stock engine air filter interval, key fob battery, and any region-specific climate or salt data. The community column says so for those rows.
 
 **Read these next, in priority order (all unopened):**
 1. Bimmerpost G20 "Maintenance Intervals?" thread (never located) and G20 threads p=28295709, p=25849117, p=31449004, p=31608567, p=31734414 (Dinan dry filter), p=31691141 (valve cover).
