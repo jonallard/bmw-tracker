@@ -205,3 +205,8 @@ a.row:active, button.row:active, .nav a:active { background: var(--bg); }
 
 .conf.c-bmw { background: #d9f3e0; color: #0b5a22; border-color: transparent; }
 @media (prefers-color-scheme: dark) { .conf.c-bmw { background: #12301b; color: #6fe08c; } }
+
+textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; font-size: 18px; font-weight: 500; color: var(--text); background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px; resize: vertical; min-height: 120px; }
+textarea:focus { outline: 3px solid var(--accent); }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.banner a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }

@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.7 (Nov 30, 2026)';
+const APP_VERSION = '1.8 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -312,6 +312,9 @@ function itemView(id) {
       ${it.kind === 'tires' || it.kind === 'record' || it.kind === 'cardue' ? '' : `<button class="btn ghost" data-act="interval" data-id="${id}">Edit interval</button>`}
     </section>
     ${it.bmwSays ? `<section class="card"><h2>What BMW's booklet says</h2><p>${esc(it.bmwSays)}</p><p class="muted small">From BMW's US maintenance booklets, 2023 and 2025 editions. I could not find the 2022 edition online.</p></section>` : ''}
+    <section class="card"><h2>Your note</h2>
+      ${(S.over[id] || {}).note ? `<p class="pre">${esc(S.over[id].note)}</p>` : '<p class="muted">Part numbers, torque values, plans. Nothing saved yet.</p>'}
+      <button class="btn ghost" data-act="note" data-id="${id}">${(S.over[id] || {}).note ? 'Edit note' : 'Add a note'}</button></section>
     <section class="card"><h2>Last done</h2>${lastDone}</section>
     <section class="card"><h2>Cost guide</h2>${costCard}</section>
     <section class="card"><h2>Can you do it yourself?</h2>
@@ -390,8 +393,8 @@ function moreView() {
     <section class="card"><h2>How sure am I?</h2>
       <p class="muted small">Where each interval came from, and where sources disagree. Check it against your car.</p>
       <a class="btn ghost" href="#/accuracy">See sources and confidence</a></section>
-    <section class="card"><h2>B48 watch list</h2>
-      <p class="muted small">Problem areas owners report for your engine, with how much to trust each one.</p>
+    <section class="card"><h2>Engine watch list</h2>
+      <p class="muted small">Problem areas owners report for this engine family, with how much to trust each one.</p>
       <a class="btn ghost" href="#/watch">Open watch list</a></section>
     <section class="card"><h2>Reminders</h2>
       <p class="muted small">Real push alerts need a server, so this app does not send them. Your iPhone Calendar does the alerting instead:</p>
@@ -475,8 +478,8 @@ function recallsView() {
 
 function watchView() {
   return `<div class="topbar"><a class="back" href="#/more">‹ More</a></div>
-    <h1 class="title">B48 watch list</h1>
-    <p class="muted">Problem areas owners report for the B48. The sources are owner and parts-shop sites, not BMW, and none were specific to 2022 cars. Treat this as a reason to look, not a diagnosis.</p>
+    <h1 class="title">Engine watch list</h1>
+    <p class="muted">Problem areas owners report for the B48. Your car has the B46D, a close relative, so whether each one applies to you is unverified. The sources are owner and parts-shop sites, not BMW, and none were specific to 2022 cars. Treat this as a reason to look, not a diagnosis.</p>
     ${WATCH.map((w) => `<section class="card"><h2>${esc(w.title)}</h2>
       <p><span class="tag">${esc(w.confidence)}</span></p>
       <p>${esc(w.body)}</p><p><b>What to do:</b> ${esc(w.action)}</p>
@@ -558,6 +561,12 @@ function resolveSheet(id) {
       <button class="btn ghost" data-act="save-resolve-bmw" data-id="${id}">Use these numbers</button></details>` : ''}
     <a class="btn ghost" href="#/item/${id}">Open details</a>
     <button class="btn ghost" data-act="close-sheet">Not sure yet</button></div>`);
+}
+
+function noteSheet(id) {
+  openSheet(`<h2>Your note</h2><p class="muted small">${esc(ITEMS[id].name)}. Only on this phone. Mark anything you have not verified.</p>
+    <label class="field">Note<textarea id="n-text" rows="7" data-focus>${esc((S.over[id] || {}).note || '')}</textarea></label>
+    <div class="btns"><button class="btn primary" data-act="save-note" data-id="${id}">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
 }
 
 function intervalSheet(id) {
@@ -821,6 +830,12 @@ const A = {
     }
     closeSheet();
     toast(ids.length > 1 ? `${plural(ids.length, 'item')} marked done` : 'Marked done', () => undoDone(created, mrec, prevTires));
+    render();
+  },
+  note: (t) => noteSheet(t.dataset.id),
+  'save-note': async (t) => {
+    await saveOver(t.dataset.id, { note: $('#n-text').value.trim() });
+    closeSheet();
     render();
   },
   interval: (t) => intervalSheet(t.dataset.id),
