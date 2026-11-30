@@ -97,7 +97,7 @@ export function evaluate(it, entries, ctx, settings = {}, bmw = null) {
   const base = { item: it, last, status: 'ok', milesLeft: null, daysLeft: null, primary: null,
     dueDate: null, estDue: null, sortKey: 1e9, costDollars: costFor(it, entries) };
 
-  if (it.kind === 'record') return { ...base, status: 'ok', sortKey: 1e9 };
+  if (it.kind === 'record' || it.kind === 'log') return { ...base, status: 'ok', sortKey: 1e9 };
 
   if (it.kind === 'tires') {
     const t = it.extra.tread;

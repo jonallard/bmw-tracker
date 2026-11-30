@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.9 (Nov 30, 2026)';
+const APP_VERSION = '2.0 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -68,6 +68,7 @@ function whenText(ev, m) {
   const est = m.isEst ? ' <span class="est">est.</span>' : '';
   if (ev.status === 'check') return 'Check it';
   if (ev.quietNone) return 'Not started';
+  if (it.kind === 'log') return ev.last ? `Last ${fmtDate(ev.last.date) || 'logged'}` : 'Nothing logged';
   if (it.kind === 'record') return ev.last ? `Replaced ${fmtDate(ev.last.date) || 'earlier'}` : 'Dash warns you';
   if (it.kind === 'tires') {
     const bits = [];
@@ -89,7 +90,7 @@ const intervalText = (it) => {
   const bits = [];
   if (it.miles) bits.push(`${fmtN(it.miles)} miles`);
   if (it.months) bits.push(it.months % 12 === 0 ? plural(it.months / 12, 'year') : plural(it.months, 'month'));
-  if (!bits.length) return it.kind === 'tires' ? 'By condition' : it.kind === 'record' ? 'No fixed interval' : 'Set by the car';
+  if (!bits.length) return it.kind === 'log' ? 'No schedule, a record only' : it.kind === 'tires' ? 'By condition' : it.kind === 'record' ? 'No fixed interval' : 'Set by the car';
   return bits.length === 2 ? `Every ${bits[0]} or ${bits[1]}, whichever comes first` : `Every ${bits[0]}`;
 };
 const STATUS_LABEL = { overdue: 'Overdue', soon: 'Due soon', ok: 'OK', check: 'Check it' };
@@ -155,7 +156,7 @@ if (window.visualViewport) {
 function homeView() {
   const cx = ctx();
   const m = cx.m;
-  const evals = allEvals(cx);
+  const evals = allEvals(cx).filter((e) => e.item.kind !== 'log');
   const by = { overdue: [], soon: [], ok: [], check: [] };
   evals.forEach((e) => by[e.status].push(e));
   Object.keys(by).forEach((k) => (by[k] = C.sortEvals(by[k])));
@@ -336,7 +337,7 @@ function entryRow(h, showItem) {
   const tagText = h.source === 'bmw' ? 'From My BMW app (estimated)' : h.source === 'original' ? 'Original, never replaced' : h.source === 'setup' ? 'From setup' : '';
   return `<button class="row plain" data-act="entry" data-id="${h.id}">
     <span class="main"><span class="name">${showItem ? name : fmtDate(h.date) || 'Date not known'}</span>
-    <span class="sub">${showItem ? (fmtDate(h.date) || 'Date not known') : ''}${h.miles != null ? (showItem ? ' · ' : '') + fmtN(h.miles) + ' mi' : ''}${h.shop ? ' · ' + esc(h.shop) : ''}${tagText ? '<br>' + tagText : ''}</span></span>
+    <span class="sub">${showItem ? (fmtDate(h.date) || 'Date not known') : ''}${h.miles != null ? (showItem ? ' · ' : '') + fmtN(h.miles) + ' mi' : ''}${h.shop ? ' · ' + esc(h.shop) : ''}${tagText ? '<br>' + tagText : ''}${h.notes && !tagText ? '<br>' + esc(h.notes.length > 80 ? h.notes.slice(0, 80) + '...' : h.notes) : ''}</span></span>
     <span class="side"><span class="cost">${h.cost != null ? money(h.cost) : ''}</span>${h.photo ? '<span class="sub">Receipt</span>' : ''}</span></button>`;
 }
 
@@ -367,6 +368,7 @@ function historyView() {
     return `<div class="list visit"><div class="vhead"><b>${fmtDate(first.date) || 'Date not known'}</b>${shop ? ' · ' + esc(shop) : ''}${first.miles != null ? ' · ' + fmtN(first.miles) + ' mi' : ''}<span>${plural(b.visit.length, 'item')}${sum ? ' · ' + money(sum) : ''}</span></div>${b.visit.map((h) => entryRow(h, true)).join('')}</div>`;
   }).join('');
   return `<h1 class="title">History</h1>
+    <button class="btn primary block" data-act="add-past" style="margin-bottom:14px">Add a past service</button>
     <div class="totals"><div><div class="lbl">Spent in ${yr}</div><div class="big">${money(thisYear)}</div></div>
     <div><div class="lbl">All time</div><div class="big">${money(total)}</div></div></div>
     ${hist.length ? html : '<p class="muted">Nothing here yet. Mark an item done and it shows up here.</p>'}`;
@@ -385,7 +387,8 @@ function moreView() {
       <p class="${stale ? 'warnt' : ''}"><b>Last backup: ${lb ? (days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago') : 'never'}</b></p>
       <p class="muted small">All data lives only on this phone. Save a backup file to iCloud Drive or Files now and then. ${counts}.</p>
       <div class="btns"><button class="btn primary" data-act="export">Back up now</button>
-      <button class="btn ghost" data-act="restore">Restore from file</button></div>
+      <button class="btn ghost" data-act="restore">Restore from file</button>
+      <button class="btn ghost" data-act="paste-restore">Restore by pasting text</button></div>
     </section>
     <section class="card"><h2>Recalls</h2>
       <p>${S.recalls.checkedAt ? (openRecalls().length ? `<b>${plural(openRecalls().length, 'open recall')}</b> for your model year.` : 'No open recalls found for your model year.') : 'Not checked yet.'}</p>
@@ -563,6 +566,26 @@ function resolveSheet(id) {
     <button class="btn ghost" data-act="close-sheet">Not sure yet</button></div>`);
 }
 
+function addPastSheet(pref) {
+  const opts = ORDER.filter((x) => ITEMS[x].kind !== 'cardue').map((x) => `<option value="${x}" ${x === (pref || 'other') ? 'selected' : ''}>${esc(C.effectiveItem(ITEMS[x], S.over[x], S.settings).name)}</option>`).join('');
+  openSheet(`<h2>Add a past service</h2><p class="muted small">For anything you already did. Leave out what you do not know.</p>
+    <label class="field">What was done<select id="p-item">${opts}</select></label>
+    <div class="grid2"><label class="field">Date<input id="p-date" type="date" max="${C.today()}"></label>
+    <label class="field">Mileage<input id="p-miles" type="text" inputmode="numeric" placeholder="if known"></label></div>
+    <div class="grid2"><label class="field">Cost<input id="p-cost" type="text" inputmode="decimal" placeholder="$"></label>
+    <label class="field">Where<input id="p-shop" type="text" placeholder="Shop or DIY"></label></div>
+    <label class="field">Notes<textarea id="p-notes" rows="3"></textarea></label>
+    <p class="err" id="f-err"></p>
+    <div class="btns"><button class="btn primary" data-act="save-past">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
+}
+
+function pasteSheet() {
+  openSheet(`<h2>Restore by pasting</h2><p class="muted small">Paste the full backup text you copied. It replaces everything in the app, after you confirm.</p>
+    <label class="field">Backup text<textarea id="paste-text" rows="8" data-focus></textarea></label>
+    <p class="err" id="f-err"></p>
+    <div class="btns"><button class="btn primary" data-act="paste-go">Check it</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
+}
+
 function noteSheet(id) {
   openSheet(`<h2>Your note</h2><p class="muted small">${esc(ITEMS[id].name)}. Only on this phone. Mark anything you have not verified.</p>
     <label class="field">Note<textarea id="n-text" rows="7" data-focus>${esc((S.over[id] || {}).note || '')}</textarea></label>
@@ -662,8 +685,11 @@ async function exportBackup() {
 
 let pendingRestore = null;
 async function readRestoreFile(file) {
+  return parseRestore(await file.text());
+}
+function parseRestore(text) {
   try {
-    const p = JSON.parse(await file.text());
+    const p = JSON.parse(text);
     if (!p || p.app !== APP_ID || !p.data || !Array.isArray(p.data.history) || !Array.isArray(p.data.mileage)) throw new Error('bad');
     pendingRestore = p;
     confirmSheet({
@@ -831,6 +857,31 @@ const A = {
     closeSheet();
     toast(ids.length > 1 ? `${plural(ids.length, 'item')} marked done` : 'Marked done', () => undoDone(created, mrec, prevTires));
     render();
+  },
+  'add-past': () => addPastSheet(),
+  'save-past': async () => {
+    const err = $('#f-err');
+    const date = $('#p-date').value || null;
+    const miles = num($('#p-miles').value);
+    const notes = $('#p-notes').value.trim();
+    if (date && date > C.today()) return (err.textContent = 'That date is in the future.');
+    if (!date && miles == null && !notes) return (err.textContent = 'Add a date, a mileage or a note.');
+    const itemId = $('#p-item').value;
+    await addHistory(historyRec(itemId, { date, miles: miles != null ? Math.round(miles) : null, cost: num($('#p-cost').value), shop: $('#p-shop').value.trim(), notes, source: 'manual' }));
+    if (date && miles != null) {
+      const mrec = { date, miles: Math.round(miles), source: 'manual' };
+      mrec.id = await DB.put('mileage', mrec);
+      S.mileage.push(mrec);
+    }
+    closeSheet();
+    toast('Added to history');
+    render();
+  },
+  'paste-restore': () => pasteSheet(),
+  'paste-go': () => {
+    const v = $('#paste-text').value.trim();
+    if (!v) return ($('#f-err').textContent = 'Paste the backup text first.');
+    parseRestore(v);
   },
   note: (t) => noteSheet(t.dataset.id),
   'save-note': async (t) => {
