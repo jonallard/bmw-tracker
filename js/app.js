@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.0 (Nov 30, 2026)';
+const APP_VERSION = '2.1 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -422,7 +422,9 @@ function moreView() {
     <section class="card"><h2>Your car</h2><dl class="kv">${CAR.details.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
     <section class="card"><h2>About</h2>
       <p class="muted small">Storage protection: ${persist}</p>
-      <p class="muted small">No account, no server. Everything stays on this phone. Version ${APP_VERSION}.</p></section>
+      <p class="muted small">No account, no server. Everything stays on this phone. Version ${APP_VERSION}.</p>
+      <button class="btn ghost" data-act="update-now">Update the app now</button>
+      <p class="muted small">Downloads the newest version and reloads. Your data is not touched.</p></section>
     <section class="card"><h2>Danger zone</h2>
       <button class="btn danger-ghost" data-act="wipe">Delete all data</button></section>`;
 }
@@ -857,6 +859,17 @@ const A = {
     closeSheet();
     toast(ids.length > 1 ? `${plural(ids.length, 'item')} marked done` : 'Marked done', () => undoDone(created, mrec, prevTires));
     render();
+  },
+  'update-now': async () => {
+    if (!navigator.onLine) return toast('You are offline. Try again with a connection.');
+    toast('Updating...');
+    try {
+      // Refresh the browser's own copy of every app file, then drop the offline copy.
+      await Promise.all(['./', 'index.html', 'css/app.css', 'js/app.js', 'js/calc.js', 'js/db.js', 'js/items.js', 'js/recalls.js', 'sw.js'].map((u) => fetch(u, { cache: 'reload' })));
+      if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    } catch { /* reload anyway */ }
+    location.reload();
   },
   'add-past': () => addPastSheet(),
   'save-past': async () => {
