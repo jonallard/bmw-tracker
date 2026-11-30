@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.3 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1146,6 +1146,17 @@ window.addEventListener('hashchange', () => {
   // Refresh "est." numbers when the app is reopened after a while.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheet-root.open')) render(); });
   if (S.settings.setupDone && navigator.onLine && (!S.recalls.checkedAt || C.diffDays(S.recalls.checkedAt.slice(0, 10), C.today()) >= 7)) runRecallCheck(false);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    // A new version took over: reload once so you are not left on the old screens.
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      if (document.querySelector('.sheet') || draft) toast('Update ready. Close and reopen the app.');
+      else location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
   window.__app = { S, ctx, evalItem, allEvals, C }; // handy for tests
 })();
