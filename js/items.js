@@ -5,7 +5,7 @@
 export const CAR = {
   name: '2022 BMW 330i xDrive',
   details: [
-    ['Engine', 'B46D 2.0L turbo. Not the Gen1 B46A or B48A, so check parts by VIN.'],
+    ['Engine', 'B46D 2.0L turbo, the US emissions version of the B48 family. Check parts by VIN: Gen1 B46A and B48A parts do not fit.'],
     ['Gearbox', 'ZF 8-speed automatic (exact variant not confirmed)'],
     ['Drive', 'xDrive all-wheel drive'],
     ['Tune', 'JB4 piggyback (firmware P58, custom Map 6, 93 octane only)'],
@@ -205,7 +205,7 @@ export const ITEMS = {
     miles: null,
     months: 6,
     tag: 'Engine watch',
-    why: 'Owner and parts-shop sites most often cite the cooling system on the B48, a close relative of your B46D (whether each point applies to the B46D is unverified): the water pump, the thermostat housing and hoses, and the vent line. Check every 6 months. Your JB4 adds load and heat, so the shorter gap is my call, not a BMW rule.',
+    why: 'Owner and parts-shop sites most often cite the cooling system on the B48. Your B46D is the US emissions version of the same engine family, so the reports apply unless a difference is known: the water pump, the thermostat housing and hoses, and the vent line. Check every 6 months. Your JB4 adds load and heat, so the shorter gap is my call, not a BMW rule.',
     source: 'Owner and parts-shop sites. Not BMW, and not specific to 2022 cars.',
     extraNote: 'What to look at, engine cold: coolant level in the reservoir sits between the marks, no wet or crusty residue around hoses and the pump, no sweet smell, no puddle under the car, no coolant warning on the dash. If you see a warning or the temperature climbs, do not keep driving.',
     diy: 'easy',
@@ -228,8 +228,8 @@ export const ITEMS = {
     diy: 'easy',
     diyNote: 'It is a look, not a repair. A gasket or housing seal fix is a shop job.',
     confidence: 'weak',
-    confNote: 'Owner and parts-shop sites, none specific to 2022 cars.',
-    bmwSays: 'Not listed. The vehicle check includes an underbody inspection for damage, leaks and corrosion.',
+    confNote: 'Owner and parts-shop sites, plus a BMW bulletin that names the B46D for coolant leaking from the oil filter housing. No failure rate or mileage is known.',
+    bmwSays: 'Not on any maintenance schedule. But BMW service bulletin SIB 11 10 25 (December 12, 2025) names G20 cars with the B46D: coolant can leak from the oil filter housing, because the housing seal presses on a coolant bushing or insert that can crack. BMW\'s repair replaces the gaskets and a redesigned bushing, not the whole housing, and the bulletin says it is covered under the New Vehicle Limited Warranty. It gives no model year or mileage range. The vehicle check also includes an underbody inspection for damage, leaks and corrosion.',
   },
   keybattery: {
     id: 'keybattery',
@@ -361,7 +361,7 @@ export const ITEMS = {
 };
 
 
-// Engine watch list. Sources are owner and parts-shop sites about the B48, a close relative of the B46D; none is BMW. Confidence
+// Engine watch list. Sources are owner and parts-shop sites about the B48. The B46D is the US emissions version of the same family, so they apply unless a difference is known. Confidence
 // is stated per entry so it is clear how much weight to give each one.
 export const WATCH = [
   {
@@ -375,14 +375,14 @@ export const WATCH = [
     title: 'Oil leaks',
     item: 'oilleaks',
     confidence: 'Commonly reported, frequency unknown',
-    body: 'Seepage at the valve cover gasket and the oil filter housing area is the usual report. None of the sources said how often it happens on 2022 cars.',
+    body: 'Seepage at the valve cover gasket and the oil filter housing area is the usual report. BMW service bulletin SIB 11 10 25 (December 2025) names the B46D for coolant leaking from the oil filter housing and replaces the gaskets and a redesigned bushing under warranty. None of the sources said how often it happens or at what mileage.',
     action: 'Look for wet oil near the valve cover and filter housing, and check the oil level every 6 months.',
   },
   {
     title: 'Timing chain',
     item: null,
     confidence: 'Less of a concern',
-    body: 'One source says the B48 does not have the timing chain guide failure that hit the older N20 engine. Whether that holds for the B46D is unverified.',
+    body: 'One source says the B48 does not have the timing chain guide failure that hit the older N20 engine. The B46D is the US emissions version of the same family.',
     action: 'Nothing to schedule. Listen for a rattle on cold start and see a shop if you hear one.',
   },
 ];

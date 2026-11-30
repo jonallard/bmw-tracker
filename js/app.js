@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.8 (Nov 30, 2026)';
+const APP_VERSION = '1.9 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -479,7 +479,7 @@ function recallsView() {
 function watchView() {
   return `<div class="topbar"><a class="back" href="#/more">‹ More</a></div>
     <h1 class="title">Engine watch list</h1>
-    <p class="muted">Problem areas owners report for the B48. Your car has the B46D, a close relative, so whether each one applies to you is unverified. The sources are owner and parts-shop sites, not BMW, and none were specific to 2022 cars. Treat this as a reason to look, not a diagnosis.</p>
+    <p class="muted">Problem areas owners report for the B48. Your B46D is the US emissions version of the same engine family, so they apply unless a difference is known. The sources are owner and parts-shop sites, not BMW, and none were specific to 2022 cars. Treat this as a reason to look, not a diagnosis.</p>
     ${WATCH.map((w) => `<section class="card"><h2>${esc(w.title)}</h2>
       <p><span class="tag">${esc(w.confidence)}</span></p>
       <p>${esc(w.body)}</p><p><b>What to do:</b> ${esc(w.action)}</p>
