@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.1 (Nov 30, 2026)';
+const APP_VERSION = '2.2 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -79,7 +79,8 @@ function whenText(ev, m) {
   if (ev.noSchedule) return 'Copy from My BMW';
   if (ev.primary === 'miles') {
     const l = ev.milesLeft;
-    return l < 0 ? `Overdue by ${fmtN(-l)} mi${est}` : `${fmtN(l)} mi left${est}`;
+    const guess = ev.last && ev.last.approx && !m.isEst ? ' <span class="est">est.</span>' : est;
+    return l < 0 ? `Overdue by ${fmtN(-l)} mi${guess}` : `${fmtN(l)} mi left${guess}`;
   }
   const d = ev.daysLeft;
   if (d < 0) return `Overdue by ${plural(-d, 'day')}`;
@@ -239,7 +240,7 @@ function itemView(id) {
   const lastDone = last
     ? `<dl class="kv">
         <dt>Date</dt><dd>${fmtDate(last.date) || 'Not known'}</dd>
-        <dt>Mileage</dt><dd>${last.miles != null ? fmtN(last.miles) + ' mi' : 'Not known'}</dd>
+        <dt>Mileage</dt><dd>${last.miles != null ? (last.approx ? 'About ' + fmtN(last.miles) + ' mi (unconfirmed)' : fmtN(last.miles) + ' mi') : 'Not known'}</dd>
         <dt>Cost</dt><dd>${last.cost != null ? money(last.cost) : 'Not entered'}</dd>
         <dt>Where</dt><dd>${esc(last.shop) || 'Not entered'}</dd></dl>`
     : `<p class="muted">${it.optional ? 'Never recorded. That is fine for an optional item.' : 'Not known yet. Tap Mark done if you just did it, or set the date it was last done.'}</p>`;
@@ -337,7 +338,7 @@ function entryRow(h, showItem) {
   const tagText = h.source === 'bmw' ? 'From My BMW app (estimated)' : h.source === 'original' ? 'Original, never replaced' : h.source === 'setup' ? 'From setup' : '';
   return `<button class="row plain" data-act="entry" data-id="${h.id}">
     <span class="main"><span class="name">${showItem ? name : fmtDate(h.date) || 'Date not known'}</span>
-    <span class="sub">${showItem ? (fmtDate(h.date) || 'Date not known') : ''}${h.miles != null ? (showItem ? ' · ' : '') + fmtN(h.miles) + ' mi' : ''}${h.shop ? ' · ' + esc(h.shop) : ''}${tagText ? '<br>' + tagText : ''}${h.notes && !tagText ? '<br>' + esc(h.notes.length > 80 ? h.notes.slice(0, 80) + '...' : h.notes) : ''}</span></span>
+    <span class="sub">${showItem ? (fmtDate(h.date) || 'Date not known') : ''}${h.miles != null ? (showItem ? ' · ' : '') + (h.approx ? 'about ' : '') + fmtN(h.miles) + ' mi' : ''}${h.shop ? ' · ' + esc(h.shop) : ''}${tagText ? '<br>' + tagText : ''}${h.notes && !tagText ? '<br>' + esc(h.notes.length > 80 ? h.notes.slice(0, 80) + '...' : h.notes) : ''}</span></span>
     <span class="side"><span class="cost">${h.cost != null ? money(h.cost) : ''}</span>${h.photo ? '<span class="sub">Receipt</span>' : ''}</span></button>`;
 }
 
@@ -576,6 +577,7 @@ function addPastSheet(pref) {
     <label class="field">Mileage<input id="p-miles" type="text" inputmode="numeric" placeholder="if known"></label></div>
     <div class="grid2"><label class="field">Cost<input id="p-cost" type="text" inputmode="decimal" placeholder="$"></label>
     <label class="field">Where<input id="p-shop" type="text" placeholder="Shop or DIY"></label></div>
+    <label class="chk"><input type="checkbox" id="p-approx"><span>The mileage is a guess</span></label>
     <label class="field">Notes<textarea id="p-notes" rows="3"></textarea></label>
     <p class="err" id="f-err"></p>
     <div class="btns"><button class="btn primary" data-act="save-past">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
@@ -694,12 +696,11 @@ function parseRestore(text) {
     const p = JSON.parse(text);
     if (!p || p.app !== APP_ID || !p.data || !Array.isArray(p.data.history) || !Array.isArray(p.data.mileage)) throw new Error('bad');
     pendingRestore = p;
-    confirmSheet({
-      title: 'Replace everything with this backup?',
-      body: `Backup from ${esc(fmtDate((p.exportedAt || '').slice(0, 10)))}: ${plural(p.data.history.length, 'service entry').replace('entrys', 'entries')} and ${plural(p.data.mileage.length, 'mileage entry').replace('entrys', 'entries')}. What is on this phone now will be replaced.`,
-      yes: 'Restore',
-      act: 'do-restore',
-    });
+    openSheet(`<h2>Use this backup</h2><p class="muted">This has ${plural(p.data.history.length, 'service entry').replace('entrys', 'entries')} and ${plural(p.data.mileage.length, 'mileage entry').replace('entrys', 'entries')}.</p>
+      <div class="btns"><button class="btn primary" data-act="do-merge">Add to what is here</button>
+      <button class="btn danger-ghost" data-act="do-restore">Replace everything with it</button>
+      <button class="btn ghost" data-act="close-sheet">Cancel</button></div>
+      <p class="muted small">Adding keeps what you have and skips entries that are already here. Replacing deletes what is on this phone first.</p>`);
   } catch {
     toast("That file isn't a 330i Care backup");
   }
@@ -880,8 +881,8 @@ const A = {
     if (date && date > C.today()) return (err.textContent = 'That date is in the future.');
     if (!date && miles == null && !notes) return (err.textContent = 'Add a date, a mileage or a note.');
     const itemId = $('#p-item').value;
-    await addHistory(historyRec(itemId, { date, miles: miles != null ? Math.round(miles) : null, cost: num($('#p-cost').value), shop: $('#p-shop').value.trim(), notes, source: 'manual' }));
-    if (date && miles != null) {
+    await addHistory(historyRec(itemId, { date, miles: miles != null ? Math.round(miles) : null, cost: num($('#p-cost').value), shop: $('#p-shop').value.trim(), notes, source: 'manual', approx: miles != null && $('#p-approx').checked }));
+    if (date && miles != null && !$('#p-approx').checked) {
       const mrec = { date, miles: Math.round(miles), source: 'manual' };
       mrec.id = await DB.put('mileage', mrec);
       S.mileage.push(mrec);
@@ -1009,6 +1010,42 @@ const A = {
   },
   export: () => exportBackup(),
   restore: () => $('#restore-file').click(),
+  'do-merge': async () => {
+    const p = pendingRestore;
+    if (!p) return;
+    const d = p.data;
+    const key = (h) => [h.itemId, h.date, h.miles, h.notes].join('|');
+    const have = new Set(S.history.map(key));
+    let added = 0;
+    for (const h of d.history || []) {
+      if (have.has(key(h))) continue;
+      const { id, ...rest } = h;
+      await addHistory({ ...rest });
+      have.add(key(h));
+      added++;
+    }
+    const haveM = new Set(S.mileage.map((m) => m.date + '|' + m.miles));
+    for (const m of d.mileage || []) {
+      if (haveM.has(m.date + '|' + m.miles)) continue;
+      const { id, ...rest } = m;
+      const rec = { ...rest };
+      rec.id = await DB.put('mileage', rec);
+      S.mileage.push(rec);
+      haveM.add(m.date + '|' + m.miles);
+    }
+    for (const it of d.items || []) if (it.note !== undefined) await saveOver(it.id, { note: it.note });
+    const bs = ((d.meta || []).find((r) => r.key === 'settings') || {}).value || {};
+    if (bs.vin && !S.settings.vin) { S.settings.vin = bs.vin; await saveSettings(); }
+    const br = ((d.meta || []).find((r) => r.key === 'recalls') || {}).value || {};
+    if ((br.handled || []).length) {
+      S.recalls = { ...S.recalls, handled: [...new Set([...(S.recalls.handled || []), ...br.handled])] };
+      await saveRecalls();
+    }
+    pendingRestore = null;
+    closeSheet();
+    go('#/history');
+    toast(`Added ${plural(added, 'entry').replace('entrys', 'entries')}`);
+  },
   'do-restore': async () => {
     const p = pendingRestore;
     if (!p) return;
