@@ -52,6 +52,9 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: '5,000 is your JB4 choice. Tuner pages say 5,000 to 8,000 miles or once a year. BMW\'s own interval comes from the car, at roughly 10,000 miles per service.',
     bmwSays: 'The car works out the date and miles itself (Condition Based Service). The booklet counts each engine oil service as roughly 10,000 miles. Your 2022 owner\'s manual (verified, the edition you supplied) says to top up with BMW Longlife-01 FE, Longlife-14 FE+ or Longlife-17 FE+, viscosity SAE 0W-20 or 0W-30 (a sign in the engine compartment shows which), and says: "Do not use oil additives." It lists no engine oil capacity. It says to check the oil level electronically after refueling.',
+    bmwRec: 'About 10,000 mi per oil service. The car decides the date and miles itself.',
+    commRec: '5,000 to 8,000 mi, or once a year, for tuned cars (tuner and shop pages, all selling parts).',
+    bmwMiles: 10000,
   },
   ceratec: {
     id: 'ceratec',
@@ -68,6 +71,8 @@ export const ITEMS = {
     confNote: 'Your routine. BMW\'s manual advises against oil additives.',
     diy: 'easy',
     diyNote: 'Done with the oil change. Follow the product instructions.',
+    bmwRec: 'Not on BMW\'s schedule. The owner\'s manual says: do not use oil additives.',
+    commRec: 'Nothing found.',
   },
   plugs: {
     id: 'plugs',
@@ -84,6 +89,10 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'BMW\'s booklet says about 60,000 miles. 20,000 is your own plan on the tune. Tuner sites say 15,000 to 30,000 miles for modified cars.',
     bmwSays: 'Every 6th engine oil service, about 60,000 miles, for a 3 Series. The 2023 and 2025 booklets agree.',
+    bmwRec: 'About 60,000 mi (6th oil service). The 2023 and 2025 booklets agree.',
+    commRec: 'About 15,000 to 30,000 mi on modified cars (bmwtuning.co, Navardi). Two sellers, no failure data.',
+    bmwMiles: 60000,
+    origQ: 'Are the original spark plugs still on the car?',
   },
   coils: {
     id: 'coils',
@@ -101,6 +110,9 @@ export const ITEMS = {
     confidence: 'unchecked',
     confNote: 'BMW does not list ignition coils. This is your rule of thumb.',
     bmwSays: 'Not listed anywhere in the booklet.',
+    bmwRec: 'No interval. Not on the schedule.',
+    commRec: 'Replace on failure, or with the plugs on tuned cars (sellers). No failure mileage data.',
+    origQ: 'Are the original ignition coils still on the car?',
   },
   airfilter: {
     id: 'airfilter',
@@ -117,6 +129,9 @@ export const ITEMS = {
     confidence: 'conflict',
     confNote: 'BMW\'s two booklets differ, so there is no single BMW number. I used 30,000, the earliest one BMW lists.',
     bmwSays: '2023 booklet: replace at the 3rd and 4th engine oil service (about 30,000 and 40,000 miles) for a 3 Series. 2025 booklet: no air filter replacement is listed for the 3 Series.',
+    bmwRec: '2023 booklet: about 30,000 and 40,000 mi. 2025 booklet: none listed for a 3 Series.',
+    commRec: 'Dinan\'s install sheet gives no cleaning or replacement interval. A retailer says 20,000 mi (unverified).',
+    bmwMiles: 30000,
   },
   cabin: {
     id: 'cabin',
@@ -133,6 +148,9 @@ export const ITEMS = {
     confidence: 'bmw',
     confNote: 'BMW\'s booklet says about 20,000 miles. The 24 month limit is my addition, since BMW ties it to oil services rather than a date.',
     bmwSays: 'Every 2nd engine oil service, about 20,000 miles. The 2023 and 2025 booklets agree.',
+    bmwRec: 'About 20,000 mi (every 2nd oil service).',
+    commRec: 'Nothing found.',
+    bmwMiles: 20000,
   },
   brakefluid: {
     id: 'brakefluid',
@@ -148,6 +166,8 @@ export const ITEMS = {
     confidence: 'widely',
     confNote: 'BMW tracks this by date in the car. The 2 year figure comes from third-party sources, not the booklet.',
     bmwSays: 'Replace brake fluid, tracked by the car by date. The booklet does not print the number of months.',
+    bmwRec: 'Tracked by the car by date. The booklet does not print the number of months.',
+    commRec: 'Every 2 years (several sellers). Matches the usual BMW figure.',
   },
   atf: {
     id: 'atf',
@@ -165,6 +185,9 @@ export const ITEMS = {
     confidence: 'conflict',
     confNote: 'BMW: no scheduled change. ZF: about 93,000 miles, sooner under high load. One 8HP kit seller says 40,000 to 50,000 miles for a tuned street car. 40,000 is the start of your own 40,000 to 60,000 plan, probably earlier.',
     bmwSays: 'Automatic transmission fluid is long-term rated. Replace only when repairs are performed. ZF\'s own datasheet for the fluid says ZF gearboxes are generally filled for life, but that ZF recommends an oil change after 150,000 km (about 93,000 miles), and that high temperatures, high loads or unknown past use can justify shorter intervals.',
+    bmwRec: 'Long-term rated. No scheduled service. ZF\'s own datasheet: about 93,000 mi, sooner under heat or load.',
+    commRec: '40,000 to 60,000 mi on tuned cars. One 8HP kit seller says 40,000 to 50,000.',
+    origQ: 'Is the original transmission fluid and filter still in the gearbox?',
   },
   transfer: {
     id: 'transfer',
@@ -181,6 +204,9 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'BMW lists no service for your car. 60,000 is your own precaution.',
     bmwSays: 'Transfer case fluid is long-term rated, \'except when indicated by the vehicle\'. The booklet schedules no transfer case service for a 330i xDrive. A BMW service bulletin (27 02 20, revised through 2025, lists the G20 3 Series Sedan) treats a transfer case oil change as a repair for jerking or shuddering when cornering or pulling away, after checking the tires. It is a repair step, not a maintenance interval.',
+    bmwRec: 'Long-term rated. No service listed for a 330i xDrive. A bulletin treats an oil change as a repair for shudder.',
+    commRec: '50,000 to 60,000 mi (sellers), or lifelong. No owner data.',
+    origQ: 'Is the original transfer case fluid still in?',
   },
   diffs: {
     id: 'diffs',
@@ -197,6 +223,9 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'BMW lists no service for your car. 60,000 is your own precaution.',
     bmwSays: 'No differential service is scheduled for the 3 Series. A rear axle differential change at about 50,000 miles is listed only for M and X M models.',
+    bmwRec: 'No differential service listed for a 3 Series.',
+    commRec: '40,000 to 60,000 mi by some sellers, mostly older cars. Others say lifelong.',
+    origQ: 'Is the original differential fluid still in?',
   },
   coolant: {
     id: 'coolant',
@@ -212,6 +241,8 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'BMW calls coolant long-term rated and checks level at the vehicle check. The yearly look is your reminder.',
     bmwSays: 'Coolant is long-term rated. The vehicle check includes checking coolant level and concentration, on a cold engine. Your owner\'s manual (verified) says to use coolant to the BMW LC-18 specification, mixed 50:50 with water, and not to mix additives of different colors.',
+    bmwRec: 'Long-term rated. Level and concentration are checked at the vehicle check.',
+    commRec: 'About 80,000 mi (one tuning site, weak).',
   },
   cooling: {
     id: 'cooling',
@@ -229,6 +260,8 @@ export const ITEMS = {
     confidence: 'weak',
     confNote: 'Owner and parts-shop sites, none specific to 2022 cars.',
     bmwSays: 'Not listed. The vehicle check does include checking engine coolant level and concentration, and an underbody inspection for damage, leaks and corrosion.',
+    bmwRec: 'Not scheduled. The vehicle check looks for leaks.',
+    commRec: 'Check for leaks every few months. No interval found.',
   },
   oilleaks: {
     id: 'oilleaks',
@@ -246,6 +279,8 @@ export const ITEMS = {
     confidence: 'weak',
     confNote: 'Owner and parts-shop sites, plus a BMW bulletin that names the B46D for coolant leaking from the oil filter housing. No failure rate or mileage is known.',
     bmwSays: 'Not on any maintenance schedule. But BMW service bulletin SIB 11 10 25 (December 12, 2025) names G20 cars with the B46D: coolant can leak from the oil filter housing, because the housing seal presses on a coolant bushing or insert that can crack. BMW\'s repair replaces the gaskets and a redesigned bushing, not the whole housing, and the bulletin says it is covered under the New Vehicle Limited Warranty. It gives no model year or mileage range. The vehicle check also includes an underbody inspection for damage, leaks and corrosion.',
+    bmwRec: 'Not scheduled. The vehicle check looks for leaks. A BMW bulletin covers the oil filter housing coolant leak.',
+    commRec: 'Check for oil and coolant residue every few months. No interval found.',
   },
   keybattery: {
     id: 'keybattery',
@@ -261,6 +296,9 @@ export const ITEMS = {
     confNote: "BMW's booklet says about every 20,000 miles.",
     diy: 'easy',
     diyNote: 'Parts only. Check the battery type printed on the old one before you buy.',
+    bmwRec: 'About 20,000 mi (2nd, 4th and 6th oil service).',
+    commRec: 'Nothing found.',
+    bmwMiles: 20000,
   },
   alignment: {
     id: 'alignment',
@@ -308,6 +346,8 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'This is your judgment number, not a BMW rule.',
     bmwSays: 'Not listed. At each service BMW inspects tires, sets pressures, and resets the tire pressure monitor.',
+    bmwRec: 'Not listed. Tires are inspected at each service.',
+    commRec: 'About 5,000 to 6,000 mi (tire shops and one enthusiast site).',
   },
   tires: {
     id: 'tires',
@@ -325,6 +365,8 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'The 4/32 and 6 year amber lines and 2/32 and 10 year red lines are rules of thumb, not BMW numbers.',
     bmwSays: 'Not listed as a service. The vehicle check inspects tread depth, wear pattern, outer condition and pressure. Your owner\'s manual tire table (verified, 330i and 330i xDrive, cold tires, up to 100 mph) lists 225/40 R19 93H XL: 2.4 bar / 35 psi front and 2.9 bar / 42 psi rear. Over 100 mph it lists 2.7 bar / 39 psi front and 3.2 bar / 46 psi rear. The spare is 4.2 bar / 60 psi. Your tires are 93Y XL, the same size and load index with a higher speed rating. Confirm on the driver\'s door pillar label.',
+    bmwRec: 'Not listed. The vehicle check inspects tread depth and wear.',
+    commRec: 'Replace all four together on xDrive (tire retailers).',
   },
   brakes: {
     id: 'brakes',
@@ -341,6 +383,8 @@ export const ITEMS = {
     confidence: 'bmw',
     confNote: 'The car tracks pad wear and tells you. That is BMW\'s own system, described in its booklet.',
     bmwSays: 'Shown in the car by miles, front and rear separately. Replace pads and clean the contact points when the car asks, and check disc surface and thickness. Parking brake shoes only if braking effectiveness drops. On some cars the status only appears at about 2,000 miles remaining.',
+    bmwRec: 'The car tracks pad wear by miles and tells you.',
+    commRec: 'Nothing different found.',
   },
   wipers: {
     id: 'wipers',
@@ -356,6 +400,8 @@ export const ITEMS = {
     confidence: 'yours',
     confNote: 'Your yearly rule of thumb.',
     bmwSays: 'Not listed as a replacement. The vehicle check inspects the wipers and washer jet positions.',
+    bmwRec: 'Not listed. The vehicle check inspects them.',
+    commRec: 'Nothing found.',
   },
   battery: {
     id: 'battery',
@@ -373,6 +419,8 @@ export const ITEMS = {
     confidence: 'unchecked',
     confNote: 'Inspect from year 5 is your starting rule. I did not find a BMW source for it.',
     bmwSays: 'No battery replacement is listed. The vehicle check tests 12V battery state of charge and charges it if needed. A remote key battery change is listed separately.',
+    bmwRec: 'No replacement listed. The vehicle check tests it. Register a new battery.',
+    commRec: 'Nothing found.',
   },
   walnut: {
     id: 'walnut',
@@ -389,6 +437,8 @@ export const ITEMS = {
     confidence: 'weak',
     confNote: 'Common advice for direct-injection engines. It is not on any BMW schedule.',
     bmwSays: 'Not listed.',
+    bmwRec: 'Not listed.',
+    commRec: 'Shop opinion only: roughly 30,000 to 70,000 mi. No data for this engine.',
   },
   vehiclecheck: {
     id: 'vehiclecheck',

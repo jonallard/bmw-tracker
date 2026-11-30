@@ -220,3 +220,10 @@ select { display: block; width: 100%; min-height: 52px; margin-top: 4px; padding
 .stat.s-overdue b { color: var(--red); } .stat.s-soon b { color: var(--amber); } .stat.s-check b { color: var(--accent); }
 .when.s-overdue { color: var(--red); } .when.s-soon { color: var(--amber); } .when.s-check { color: var(--accent); }
 .nav a { min-width: 0; } .nav span { white-space: nowrap; }
+
+.recs { display: grid; gap: 8px; margin-top: 10px; }
+.rec { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.rec b { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.rec span { font-size: 16px; }
+.rec.yours { border-color: var(--accent); }
+.rec.yours b { color: var(--accent); }

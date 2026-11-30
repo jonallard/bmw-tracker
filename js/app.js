@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.5 (Nov 30, 2026)';
+const APP_VERSION = '2.6 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -194,7 +194,7 @@ function homeView() {
 
   const row = (e) => {
     const it = e.item;
-    const sub = e.status === 'check' ? (it.kind === 'tires' ? 'Add tread and DOT code, 30 seconds' : 'Tap to say when it was last done') : e.quietNone ? it.tag || '' : it.tag || '';
+    const sub = e.status === 'check' ? (it.kind === 'tires' ? 'Add tread and DOT code, 30 seconds' : it.setupNever ? 'Original or replaced? Tap to answer' : 'Tap to say when it was last done') : e.quietNone ? it.tag || '' : it.tag || '';
     const inner = `<span class="bar"></span>
       <span class="main"><span class="name">${esc(it.name)}</span><span class="sub">${esc(sub)}</span></span>
       <span class="side"><span class="when">${whenText(e, m)}</span><span class="cost">${costLine(e) || '<i>No price yet</i>'}</span></span>
@@ -243,7 +243,8 @@ function itemView(id) {
         <dt>Mileage</dt><dd>${last.miles != null ? (last.approx ? 'About ' + fmtN(last.miles) + ' mi (unconfirmed)' : fmtN(last.miles) + ' mi') : 'Not known'}</dd>
         <dt>Cost</dt><dd>${last.cost != null ? money(last.cost) : 'Not entered'}</dd>
         <dt>Where</dt><dd>${esc(last.shop) || 'Not entered'}</dd></dl>`
-    : `<p class="muted">${it.optional ? 'Never recorded. That is fine for an optional item.' : 'Not known yet. Tap Mark done if you just did it, or set the date it was last done.'}</p>`;
+    : `<p class="muted">${it.optional ? 'Never recorded. That is fine for an optional item.' : it.setupNever ? 'Not answered yet. Is the original still on the car?' : 'Not known yet. Tap Mark done if you just did it, or set the date it was last done.'}</p>
+      ${ev.status === 'check' ? `<button class="btn primary" data-act="resolve" data-id="${id}">${it.setupNever ? 'Original or replaced?' : 'Answer: when was it last done?'}</button>` : ''}`;
 
   const cost = ev.costDollars;
   const paid = ev.entries.filter((e) => e.cost != null).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1));
@@ -303,6 +304,7 @@ function itemView(id) {
       <div class="when big">${whenText(ev, m)}</div>${dueLine}
     </header>
     <section class="card"><h2>What it is</h2><p>${esc(it.short)}</p></section>
+    <section class="card"><h2>Recommended intervals</h2>${recBlock(it)}</section>
     <section class="card"><h2>How often</h2>
       <p class="strong">${intervalText(it)}</p>
       ${it.confidence ? `<p><span class="conf c-${it.confidence}">${CONFIDENCE[it.confidence]}</span> <span class="small">${esc(it.confNote || '')}</span></p>` : ''}
@@ -468,7 +470,7 @@ function carView() {
 }
 function lastText(e) {
   if (e.item.kind === 'tires') return e.last ? `Tires installed ${fmtDate(e.last.date) || 'earlier'}` : 'No tire change logged';
-  if (!e.last) return e.item.optional || e.item.kind === 'record' ? 'Not logged' : 'Not logged yet';
+  if (!e.last) return e.item.setupNever ? 'Original or replaced? Open to answer' : e.item.optional || e.item.kind === 'record' ? 'Not logged' : 'Not logged yet';
   const when = fmtDate(e.last.date) || 'date unknown';
   const mi = e.last.miles != null ? ` · ${e.last.approx ? 'about ' : ''}${fmtN(e.last.miles)} mi` : '';
   return `Last: ${when}${mi}`;
@@ -593,52 +595,43 @@ function doneSheet(id) {
     <div class="btns"><button class="btn primary" data-act="save-done" data-id="${id}">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
 }
 
+function recBlock(it) {
+  return `<div class="recs">
+    <div class="rec"><b>BMW recommends</b><span>${esc(it.bmwRec || 'Not listed.')}</span></div>
+    <div class="rec"><b>Community recommends</b><span>${esc(it.commRec || 'Nothing found.')}</span></div>
+    <div class="rec yours"><b>Your interval</b><span>${esc(intervalText(it))}</span></div></div>`;
+}
+const leftText = (n) => (n < 0 ? `overdue by about ${fmtN(-n)} mi` : `due in about ${fmtN(n)} mi`);
+
 function resolveSheet(id) {
   const it = C.effectiveItem(ITEMS[id], S.over[id], S.settings);
   if (it.kind === 'tires') return tiresSheet();
   const orig = !!ITEMS[id].setupNever;
   const bmw = id === 'brakefluid';
+  const cur = ctx().cur;
+  let ask = '';
+  if (orig) {
+    const parts = [];
+    if (it.miles && cur != null) parts.push(`Your ${fmtN(it.miles)} mi interval: ${leftText(it.miles - cur)}.`);
+    if (it.bmwMiles && cur != null) parts.push(`BMW's ${fmtN(it.bmwMiles)} mi: ${leftText(it.bmwMiles - cur)}.`);
+    ask = `<p class="strong" style="margin-top:12px">${esc(it.origQ)}</p>
+      <p class="muted small">If it is original, I count from 0 miles.${parts.length ? ' ' + parts.join(' ') : ''}</p>
+      <div class="seg"><button data-act="resolve-original" data-id="${id}">Yes, original</button><button data-act="resolve-replaced">It was replaced</button><button data-act="close-sheet">Not sure</button></div>`;
+  }
   openSheet(`<h2>${esc(it.name)}</h2><p class="muted small">${esc(it.short)}</p>
-    <p class="strong" style="margin-top:10px">When was it last done?</p>
+    ${recBlock(it)}${ask}
+    <div id="r-form" ${orig ? 'hidden' : ''}>
+    <p class="strong" style="margin-top:12px">When was it last done?</p>
     <div class="grid2"><label class="field">Date<input id="r-date" type="date" max="${C.today()}"></label>
     <label class="field">Mileage<input id="r-miles" type="text" inputmode="numeric" placeholder="if you know"></label></div>
     <p class="err" id="f-err"></p>
     <div class="btns"><button class="btn primary" data-act="save-resolve" data-id="${id}">Save</button>
-    ${orig ? `<button class="btn ghost" data-act="resolve-original" data-id="${id}">Original part, never replaced</button>` : ''}
     ${bmw ? `<details><summary>Copy from the My BMW app instead</summary>
       <p class="muted small">Enter what the app says is due and I will work back to when it was last done.</p>
       <label class="field">Due by date<input id="r-bmw-date" type="date"></label>
-      <button class="btn ghost" data-act="save-resolve-bmw" data-id="${id}">Use these numbers</button></details>` : ''}
-    <a class="btn ghost" href="#/item/${id}">Open details</a>
-    <button class="btn ghost" data-act="close-sheet">Not sure yet</button></div>`);
-}
-
-function addPastSheet(pref, entry) {
-  const e = entry || {};
-  const opts = ORDER.filter((x) => ITEMS[x].kind !== 'cardue').map((x) => `<option value="${x}" ${x === (e.itemId || pref || 'other') ? 'selected' : ''}>${esc(C.effectiveItem(ITEMS[x], S.over[x], S.settings).name)}</option>`).join('');
-  openSheet(`<h2>${entry ? 'Edit entry' : 'Add a past service'}</h2><p class="muted small">${entry ? 'Change anything, then save.' : 'For anything you already did. Leave out what you do not know.'}</p>
-    <label class="field">What was done<select id="p-item">${opts}</select></label>
-    <div class="grid2"><label class="field">Date<input id="p-date" type="date" max="${C.today()}" value="${esc(e.date || '')}"></label>
-    <label class="field">Mileage<input id="p-miles" type="text" inputmode="numeric" placeholder="if known" value="${e.miles != null ? e.miles : ''}"></label></div>
-    <div class="grid2"><label class="field">Cost<input id="p-cost" type="text" inputmode="decimal" placeholder="$" value="${e.cost != null ? e.cost : ''}"></label>
-    <label class="field">Where<input id="p-shop" type="text" placeholder="Shop or DIY" value="${esc(e.shop || '')}"></label></div>
-    <label class="chk"><input type="checkbox" id="p-approx" ${e.approx ? 'checked' : ''}><span>The mileage is a guess</span></label>
-    <label class="field">Notes<textarea id="p-notes" rows="4">${esc(e.notes || '')}</textarea></label>
-    <p class="err" id="f-err"></p>
-    <div class="btns"><button class="btn primary" data-act="save-past" ${entry ? `data-id="${entry.id}"` : ''}>Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
-}
-
-function pasteSheet() {
-  openSheet(`<h2>Restore by pasting</h2><p class="muted small">Paste the full backup text you copied. It replaces everything in the app, after you confirm.</p>
-    <label class="field">Backup text<textarea id="paste-text" rows="8" data-focus></textarea></label>
-    <p class="err" id="f-err"></p>
-    <div class="btns"><button class="btn primary" data-act="paste-go">Check it</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
-}
-
-function noteSheet(id) {
-  openSheet(`<h2>Your note</h2><p class="muted small">${esc(ITEMS[id].name)}. Only on this phone. Mark anything you have not verified.</p>
-    <label class="field">Note<textarea id="n-text" rows="7" data-focus>${esc((S.over[id] || {}).note || '')}</textarea></label>
-    <div class="btns"><button class="btn primary" data-act="save-note" data-id="${id}">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
+      <button class="btn ghost" data-act="save-resolve-bmw" data-id="${id}">Use these numbers</button></details>` : ''}</div></div>
+    <div class="btns"><a class="btn ghost" href="#/item/${id}">Open details</a>
+    ${orig ? '' : '<button class="btn ghost" data-act="close-sheet">Not sure yet</button>'}</div>`);
 }
 
 function intervalSheet(id) {
@@ -1153,10 +1146,20 @@ const A = {
     toast('Saved');
     render();
   },
+  'resolve-replaced': () => {
+    $('#r-form').hidden = false;
+    $('#r-date').focus();
+  },
   'resolve-original': async (t) => {
-    await addHistory(historyRec(t.dataset.id, { miles: 0, notes: 'Original, never replaced', source: 'original' }));
+    const rec = historyRec(t.dataset.id, { miles: 0, notes: 'Original, never replaced', source: 'original' });
+    await addHistory(rec);
     closeSheet();
-    toast('Saved as original');
+    toast('Saved as original', async () => {
+      await DB.remove('history', rec.id);
+      S.history = S.history.filter((x) => x.id !== rec.id);
+      toast('Undone');
+      render();
+    });
     render();
   },
   'save-resolve-bmw': async (t) => {
