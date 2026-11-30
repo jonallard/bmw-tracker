@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.6.1 (Nov 30, 2026)';
+const APP_VERSION = '2.6.2 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -632,6 +632,34 @@ function resolveSheet(id) {
       <button class="btn ghost" data-act="save-resolve-bmw" data-id="${id}">Use these numbers</button></details>` : ''}</div></div>
     <div class="btns"><a class="btn ghost" href="#/item/${id}">Open details</a>
     ${orig ? '' : '<button class="btn ghost" data-act="close-sheet">Not sure yet</button>'}</div>`);
+}
+
+function addPastSheet(pref, entry) {
+  const e = entry || {};
+  const opts = ORDER.filter((x) => ITEMS[x].kind !== 'cardue').map((x) => `<option value="${x}" ${x === (e.itemId || pref || 'other') ? 'selected' : ''}>${esc(C.effectiveItem(ITEMS[x], S.over[x], S.settings).name)}</option>`).join('');
+  openSheet(`<h2>${entry ? 'Edit entry' : 'Add a past service'}</h2><p class="muted small">${entry ? 'Change anything, then save.' : 'For anything you already did. Leave out what you do not know.'}</p>
+    <label class="field">What was done<select id="p-item">${opts}</select></label>
+    <div class="grid2"><label class="field">Date<input id="p-date" type="date" max="${C.today()}" value="${esc(e.date || '')}"></label>
+    <label class="field">Mileage<input id="p-miles" type="text" inputmode="numeric" placeholder="if known" value="${e.miles != null ? e.miles : ''}"></label></div>
+    <div class="grid2"><label class="field">Cost<input id="p-cost" type="text" inputmode="decimal" placeholder="$" value="${e.cost != null ? e.cost : ''}"></label>
+    <label class="field">Where<input id="p-shop" type="text" placeholder="Shop or DIY" value="${esc(e.shop || '')}"></label></div>
+    <label class="chk"><input type="checkbox" id="p-approx" ${e.approx ? 'checked' : ''}><span>The mileage is a guess</span></label>
+    <label class="field">Notes<textarea id="p-notes" rows="4">${esc(e.notes || '')}</textarea></label>
+    <p class="err" id="f-err"></p>
+    <div class="btns"><button class="btn primary" data-act="save-past" ${entry ? `data-id="${entry.id}"` : ''}>Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
+}
+
+function pasteSheet() {
+  openSheet(`<h2>Restore by pasting</h2><p class="muted small">Paste the full backup text you copied. It replaces everything in the app, after you confirm.</p>
+    <label class="field">Backup text<textarea id="paste-text" rows="8" data-focus></textarea></label>
+    <p class="err" id="f-err"></p>
+    <div class="btns"><button class="btn primary" data-act="paste-go">Check it</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
+}
+
+function noteSheet(id) {
+  openSheet(`<h2>Your note</h2><p class="muted small">${esc(ITEMS[id].name)}. Only on this phone. Mark anything you have not verified.</p>
+    <label class="field">Note<textarea id="n-text" rows="7" data-focus>${esc((S.over[id] || {}).note || '')}</textarea></label>
+    <div class="btns"><button class="btn primary" data-act="save-note" data-id="${id}">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
 }
 
 function intervalSheet(id) {
