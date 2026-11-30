@@ -1,5 +1,5 @@
 // Offline cache: serve from cache first, refresh in the background.
-const CACHE = 'bmw-care-shell-v14';
+const CACHE = 'bmw-care-shell-v15';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/calc.js', 'js/db.js', 'js/items.js', 'js/recalls.js',

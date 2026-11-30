@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.4 (Nov 30, 2026)';
+const APP_VERSION = '2.5 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -335,11 +335,12 @@ function airSeg(t) {
 
 function entryRow(h, showItem) {
   const name = showItem ? esc((ITEMS[h.itemId] || {}).name || h.itemId) : '';
-  const tagText = h.source === 'bmw' ? 'From My BMW app (estimated)' : h.source === 'original' ? 'Original, never replaced' : h.source === 'setup' ? 'From setup' : '';
+  const when = fmtDate(h.date) || 'Date not known';
+  // Title is the name and date. Everything else opens when you tap the row.
   return `<button class="row plain" data-act="entry" data-id="${h.id}">
-    <span class="main"><span class="name">${showItem ? name : fmtDate(h.date) || 'Date not known'}</span>
-    <span class="sub">${showItem ? (fmtDate(h.date) || 'Date not known') : ''}${h.miles != null ? (showItem ? ' · ' : '') + (h.approx ? 'about ' : '') + fmtN(h.miles) + ' mi' : ''}${h.shop ? ' · ' + esc(h.shop) : ''}${tagText ? '<br>' + tagText : ''}${h.notes && !tagText ? '<br>' + esc(h.notes.length > 80 ? h.notes.slice(0, 80) + '...' : h.notes) : ''}</span></span>
-    <span class="side"><span class="cost">${h.cost != null ? money(h.cost) : ''}</span>${h.photo ? '<span class="sub">Receipt</span>' : ''}</span></button>`;
+    <span class="main"><span class="name">${showItem ? name : when}</span>
+    <span class="sub">${showItem ? when : h.miles != null ? (h.approx ? 'about ' : '') + fmtN(h.miles) + ' mi' : ''}</span></span>
+    <span class="side">${h.cost != null ? `<span class="cost">${money(h.cost)}</span>` : ''}${h.photo ? '<span class="sub">Receipt</span>' : ''}</span></button>`;
 }
 
 // ---------------------------------------------------------------- HISTORY
@@ -366,7 +367,7 @@ function historyView() {
     const first = b.visit[0];
     const sum = b.visit.reduce((a, h) => a + (h.cost || 0), 0);
     const shop = (b.visit.find((h) => h.shop) || {}).shop;
-    return `<div class="list visit"><div class="vhead"><b>${fmtDate(first.date) || 'Date not known'}</b>${shop ? ' · ' + esc(shop) : ''}${first.miles != null ? ' · ' + fmtN(first.miles) + ' mi' : ''}<span>${plural(b.visit.length, 'item')}${sum ? ' · ' + money(sum) : ''}</span></div>${b.visit.map((h) => entryRow(h, true)).join('')}</div>`;
+    return `<div class="list visit"><div class="vhead"><b>${fmtDate(first.date) || 'Date not known'}</b>${shop ? ' · ' + esc(shop) : ''}<span>${plural(b.visit.length, 'item')}${sum ? ' · ' + money(sum) : ''}</span></div>${b.visit.map((h) => entryRow(h, true)).join('')}</div>`;
   }).join('');
   return `<h1 class="title">History</h1>
     <button class="btn primary block" data-act="add-past" style="margin-bottom:14px">Add a past service</button>
@@ -428,6 +429,49 @@ function moreView() {
       <p class="muted small">Downloads the newest version and reloads. Your data is not touched.</p></section>
     <section class="card"><h2>Danger zone</h2>
       <button class="btn danger-ghost" data-act="wipe">Delete all data</button></section>`;
+}
+
+// ---------------------------------------------------------------- MY CAR
+function carView() {
+  const cx = ctx();
+  const m = cx.m;
+  const evals = allEvals(cx);
+  const sched = evals.filter((e) => e.item.kind !== 'log' && e.item.kind !== 'cardue');
+  const attention = C.sortEvals(sched.filter((e) => e.status === 'overdue' || e.status === 'soon'));
+  const upcoming = C.sortEvals(sched.filter((e) => e.status === 'ok' && e.estDue)).slice(0, 4);
+  const toCheck = sched.filter((e) => e.status === 'check');
+  const yr = String(new Date().getFullYear());
+  const spent = S.history.reduce((acc, h) => acc + (h.cost || 0), 0);
+  const spentYr = S.history.filter((h) => h.date && h.date.startsWith(yr)).reduce((acc, h) => acc + (h.cost || 0), 0);
+  const openRec = openRecalls().length;
+  const line = (e) => `<a class="row plain" href="#/item/${e.item.id}"><span class="main"><span class="name">${esc(e.item.name)}</span><span class="sub">${esc(lastText(e))}</span></span><span class="side"><span class="when s-${e.status}">${whenText(e, m)}</span></span></a>`;
+  const withNotes = ORDER.filter((id) => (S.over[id] || {}).note);
+  return `<h1 class="title">My car</h1>
+    <header class="hero"><div class="lbl">${esc(CAR.name)}</div>
+      <div class="odo">${fmtN(m.cur)} <small>mi</small>${m.isEst ? ' <span class="est big">est.</span>' : ''}</div>
+      <div class="muted small">${m.latest ? `Last entered ${ago(m.latest.date)}${m.rate ? `, about ${fmtN(m.rate)} mi/day <span class="est">est.</span>` : ''}` : ''}</div>
+      <button class="btn primary block" data-act="update-miles">Update mileage</button></header>
+    <section class="card"><h2>Status</h2>
+      <div class="statgrid">
+        <a href="#/" class="stat s-overdue"><b>${sched.filter((e) => e.status === 'overdue').length}</b><span>Overdue</span></a>
+        <a href="#/" class="stat s-soon"><b>${sched.filter((e) => e.status === 'soon').length}</b><span>Due soon</span></a>
+        <a href="#/" class="stat s-check"><b>${toCheck.length}</b><span>To check</span></a>
+        <a href="#/recalls" class="stat ${openRec ? 's-overdue' : ''}"><b>${openRec}</b><span>Open recalls</span></a>
+      </div></section>
+    ${attention.length ? `<section><h2 class="grp g-overdue">Needs attention</h2><div class="list">${attention.map(line).join('')}</div></section>` : ''}
+    ${upcoming.length ? `<section><h2 class="grp">Coming up</h2><div class="list">${upcoming.map(line).join('')}</div></section>` : ''}
+    <section><h2 class="grp">Service at a glance</h2><div class="list">${sched.map(line).join('')}</div></section>
+    <section class="card"><h2>Spending</h2><dl class="kv"><dt>${yr}</dt><dd>${money(spentYr)}</dd><dt>All time</dt><dd>${money(spent)}</dd><dt>Entries</dt><dd>${S.history.length} logged</dd></dl><a class="btn ghost" href="#/history" style="margin-top:12px">Open History</a></section>
+    <section class="card"><h2>The car</h2><dl class="kv">${CAR.details.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}${S.settings.vin ? `<dt>VIN</dt><dd>${esc(S.settings.vin)}</dd>` : ''}</dl></section>
+    ${withNotes.length ? `<section><h2 class="grp">Your notes</h2><div class="list">${withNotes.map((id) => `<a class="row plain" href="#/item/${id}"><span class="main"><span class="name">${esc(ITEMS[id].name)}</span><span class="sub">${esc(S.over[id].note.length > 90 ? S.over[id].note.slice(0, 90) + '...' : S.over[id].note)}</span></span></a>`).join('')}</div></section>` : ''}
+    <section class="card"><h2>More</h2><div class="btns"><a class="btn ghost" href="#/recalls">Recalls</a><a class="btn ghost" href="#/watch">Engine watch list</a><a class="btn ghost" href="#/accuracy">How sure am I?</a></div></section>`;
+}
+function lastText(e) {
+  if (e.item.kind === 'tires') return e.last ? `Tires installed ${fmtDate(e.last.date) || 'earlier'}` : 'No tire change logged';
+  if (!e.last) return e.item.optional || e.item.kind === 'record' ? 'Not logged' : 'Not logged yet';
+  const when = fmtDate(e.last.date) || 'date unknown';
+  const mi = e.last.miles != null ? ` · ${e.last.approx ? 'about ' : ''}${fmtN(e.last.miles)} mi` : '';
+  return `Last: ${when}${mi}`;
 }
 
 // ---------------------------------------------------------------- ACCURACY
@@ -1173,6 +1217,7 @@ function render(scrollTop) {
   let chrome = true;
   const m = /^#\/item\/(\w+)/.exec(hash);
   if (m) { html = itemView(m[1]); chrome = false; }
+  else if (hash === '#/car') { html = carView(); tab = 'car'; }
   else if (hash === '#/history') { html = historyView(); tab = 'history'; }
   else if (hash === '#/more') { html = moreView(); tab = 'more'; }
   else if (hash === '#/recalls') { html = recallsView(); tab = 'more'; }

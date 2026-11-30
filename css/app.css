@@ -212,3 +212,11 @@ textarea:focus { outline: 3px solid var(--accent); }
 .banner a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 
 select { display: block; width: 100%; min-height: 52px; margin-top: 4px; padding: 10px 12px; font: inherit; font-size: 18px; font-weight: 600; color: var(--text); background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px; }
+
+.statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stat { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 72px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); padding: 6px 2px; text-align: center; }
+.stat b { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stat.s-overdue b { color: var(--red); } .stat.s-soon b { color: var(--amber); } .stat.s-check b { color: var(--accent); }
+.when.s-overdue { color: var(--red); } .when.s-soon { color: var(--amber); } .when.s-check { color: var(--accent); }
+.nav a { min-width: 0; } .nav span { white-space: nowrap; }
