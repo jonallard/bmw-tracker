@@ -202,3 +202,6 @@ a.row:active, button.row:active, .nav a:active { background: var(--bg); }
   :root { --nav-h: 52px; }
   .hero .odo { font-size: 36px; }
 }
+
+.conf.c-bmw { background: #d9f3e0; color: #0b5a22; border-color: transparent; }
+@media (prefers-color-scheme: dark) { .conf.c-bmw { background: #12301b; color: #6fe08c; } }

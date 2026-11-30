@@ -1,10 +1,10 @@
-import { ITEMS, ORDER, CAR, START_MILES, FACTORY, DIY, WATCH, CONFIDENCE } from './items.js';
+import { ITEMS, ORDER, CAR, START_MILES, FACTORY, DIY, WATCH, CONFIDENCE, BOOKLETS } from './items.js';
 import * as R from './recalls.js';
 import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.5 (Nov 30, 2026)';
+const APP_VERSION = '1.6 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -311,6 +311,7 @@ function itemView(id) {
       <p class="muted small">Source: ${esc(it.source)}</p>
       ${it.kind === 'tires' || it.kind === 'record' || it.kind === 'cardue' ? '' : `<button class="btn ghost" data-act="interval" data-id="${id}">Edit interval</button>`}
     </section>
+    ${it.bmwSays ? `<section class="card"><h2>What BMW's booklet says</h2><p>${esc(it.bmwSays)}</p><p class="muted small">From BMW's US maintenance booklets, 2023 and 2025 editions. I could not find the 2022 edition online.</p></section>` : ''}
     <section class="card"><h2>Last done</h2>${lastDone}</section>
     <section class="card"><h2>Cost guide</h2>${costCard}</section>
     <section class="card"><h2>Can you do it yourself?</h2>
@@ -422,7 +423,7 @@ function moreView() {
 
 // ---------------------------------------------------------------- ACCURACY
 function accuracyView() {
-  const groups = ['widely', 'conflict', 'yours', 'unchecked', 'weak'];
+  const groups = ['bmw', 'widely', 'conflict', 'yours', 'unchecked', 'weak'];
   const body = groups.map((g) => {
     const ids = ORDER.filter((id) => ITEMS[id].confidence === g);
     if (!ids.length) return '';
@@ -432,9 +433,11 @@ function accuracyView() {
   }).join('');
   return `<div class="topbar"><a class="back" href="#/more">‹ More</a></div>
     <h1 class="title">How sure am I?</h1>
-    <section class="card warn"><h2>Read this first</h2>
-      <p>I could not get BMW's own maintenance schedule for your VIN. Everything here comes from your starting numbers and secondhand sources such as forum posts, dealer pages and parts sites, and those often disagree.</p>
-      <p><b>The most accurate source is your car.</b> Check the service items in iDrive vehicle status, the maintenance section of your owner's manual or booklet, and the My BMW app. Where BMW's number differs from one here, edit the interval on that item.</p></section>
+    <section class="card"><h2>Where this comes from</h2>
+      <p>I read BMW's own US maintenance booklets for the model years 2023 and 2025. I could not find the 2022 edition online, so any difference in your 2022 is unknown to me. Items with a BMW label follow those booklets. Anything else comes from your starting numbers or secondhand sources such as forum posts, and those often disagree.</p>
+      <p><b>Where the booklet and your setting differ:</b> the booklet is what BMW says, and your interval is what you chose. Both show on each item. Edit the interval if you want to follow BMW exactly.</p>
+      <p><b>Your car is the final word.</b> BMW's system tracks oil, vehicle check, brake pads and brake fluid itself. Check iDrive vehicle status and the My BMW app, and your 2022 owner's manual for the oil spec.</p>
+      ${BOOKLETS.map(([t, u]) => `<a class="btn ghost" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</section>
     ${body}`;
 }
 
