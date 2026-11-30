@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '2.2 (Nov 30, 2026)';
+const APP_VERSION = '2.3 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -569,18 +569,19 @@ function resolveSheet(id) {
     <button class="btn ghost" data-act="close-sheet">Not sure yet</button></div>`);
 }
 
-function addPastSheet(pref) {
-  const opts = ORDER.filter((x) => ITEMS[x].kind !== 'cardue').map((x) => `<option value="${x}" ${x === (pref || 'other') ? 'selected' : ''}>${esc(C.effectiveItem(ITEMS[x], S.over[x], S.settings).name)}</option>`).join('');
-  openSheet(`<h2>Add a past service</h2><p class="muted small">For anything you already did. Leave out what you do not know.</p>
+function addPastSheet(pref, entry) {
+  const e = entry || {};
+  const opts = ORDER.filter((x) => ITEMS[x].kind !== 'cardue').map((x) => `<option value="${x}" ${x === (e.itemId || pref || 'other') ? 'selected' : ''}>${esc(C.effectiveItem(ITEMS[x], S.over[x], S.settings).name)}</option>`).join('');
+  openSheet(`<h2>${entry ? 'Edit entry' : 'Add a past service'}</h2><p class="muted small">${entry ? 'Change anything, then save.' : 'For anything you already did. Leave out what you do not know.'}</p>
     <label class="field">What was done<select id="p-item">${opts}</select></label>
-    <div class="grid2"><label class="field">Date<input id="p-date" type="date" max="${C.today()}"></label>
-    <label class="field">Mileage<input id="p-miles" type="text" inputmode="numeric" placeholder="if known"></label></div>
-    <div class="grid2"><label class="field">Cost<input id="p-cost" type="text" inputmode="decimal" placeholder="$"></label>
-    <label class="field">Where<input id="p-shop" type="text" placeholder="Shop or DIY"></label></div>
-    <label class="chk"><input type="checkbox" id="p-approx"><span>The mileage is a guess</span></label>
-    <label class="field">Notes<textarea id="p-notes" rows="3"></textarea></label>
+    <div class="grid2"><label class="field">Date<input id="p-date" type="date" max="${C.today()}" value="${esc(e.date || '')}"></label>
+    <label class="field">Mileage<input id="p-miles" type="text" inputmode="numeric" placeholder="if known" value="${e.miles != null ? e.miles : ''}"></label></div>
+    <div class="grid2"><label class="field">Cost<input id="p-cost" type="text" inputmode="decimal" placeholder="$" value="${e.cost != null ? e.cost : ''}"></label>
+    <label class="field">Where<input id="p-shop" type="text" placeholder="Shop or DIY" value="${esc(e.shop || '')}"></label></div>
+    <label class="chk"><input type="checkbox" id="p-approx" ${e.approx ? 'checked' : ''}><span>The mileage is a guess</span></label>
+    <label class="field">Notes<textarea id="p-notes" rows="4">${esc(e.notes || '')}</textarea></label>
     <p class="err" id="f-err"></p>
-    <div class="btns"><button class="btn primary" data-act="save-past">Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
+    <div class="btns"><button class="btn primary" data-act="save-past" ${entry ? `data-id="${entry.id}"` : ''}>Save</button><button class="btn ghost" data-act="close-sheet">Cancel</button></div>`);
 }
 
 function pasteSheet() {
@@ -643,11 +644,11 @@ function entrySheet(hid) {
   if (!h) return;
   const it = ITEMS[h.itemId] || { name: h.itemId };
   openSheet(`<h2>${esc(it.name)}</h2>
-    <dl class="kv"><dt>Date</dt><dd>${fmtDate(h.date) || 'Not known'}</dd><dt>Mileage</dt><dd>${h.miles != null ? fmtN(h.miles) + ' mi' : 'Not known'}</dd>
+    <dl class="kv"><dt>Date</dt><dd>${fmtDate(h.date) || 'Not known'}</dd><dt>Mileage</dt><dd>${h.miles != null ? (h.approx ? 'About ' + fmtN(h.miles) + ' mi (unconfirmed)' : fmtN(h.miles) + ' mi') : 'Not known'}</dd>
     <dt>Cost</dt><dd>${h.cost != null ? money(h.cost) : 'Not entered'}</dd><dt>Where</dt><dd>${esc(h.shop) || 'Not entered'}</dd>
     ${h.notes ? `<dt>Notes</dt><dd>${esc(h.notes)}</dd>` : ''}</dl>
     ${h.photo ? `<img class="receipt" src="${h.photo}" alt="Receipt photo">` : ''}
-    <div class="btns"><button class="btn danger-ghost" data-act="del-entry" data-id="${h.id}">Delete this entry</button><button class="btn ghost" data-act="close-sheet">Close</button></div>`);
+    <div class="btns"><button class="btn ghost" data-act="edit-entry" data-id="${h.id}">Edit this entry</button><button class="btn danger-ghost" data-act="del-entry" data-id="${h.id}">Delete this entry</button><button class="btn ghost" data-act="close-sheet">Close</button></div>`);
 }
 
 // ---------------------------------------------------------------- files
@@ -873,7 +874,8 @@ const A = {
     location.reload();
   },
   'add-past': () => addPastSheet(),
-  'save-past': async () => {
+  'edit-entry': (t) => addPastSheet(null, S.history.find((x) => x.id === +t.dataset.id)),
+  'save-past': async (t) => {
     const err = $('#f-err');
     const date = $('#p-date').value || null;
     const miles = num($('#p-miles').value);
@@ -881,7 +883,21 @@ const A = {
     if (date && date > C.today()) return (err.textContent = 'That date is in the future.');
     if (!date && miles == null && !notes) return (err.textContent = 'Add a date, a mileage or a note.');
     const itemId = $('#p-item').value;
-    await addHistory(historyRec(itemId, { date, miles: miles != null ? Math.round(miles) : null, cost: num($('#p-cost').value), shop: $('#p-shop').value.trim(), notes, source: 'manual', approx: miles != null && $('#p-approx').checked }));
+    const approx = miles != null && $('#p-approx').checked;
+    const fields = { itemId, date, miles: miles != null ? Math.round(miles) : null, cost: num($('#p-cost').value), shop: $('#p-shop').value.trim(), notes, approx };
+    const editId = t && t.dataset.id ? +t.dataset.id : null;
+    if (editId) {
+      const old = S.history.find((x) => x.id === editId);
+      const rec = { ...old, ...fields };
+      if (!approx) delete rec.approx;
+      await DB.put('history', rec);
+      S.history = S.history.map((x) => (x.id === editId ? rec : x));
+      closeSheet();
+      toast('Entry updated');
+      render();
+      return;
+    }
+    await addHistory(historyRec(itemId, { ...fields, source: 'manual' }));
     if (date && miles != null && !$('#p-approx').checked) {
       const mrec = { date, miles: Math.round(miles), source: 'manual' };
       mrec.id = await DB.put('mileage', mrec);
@@ -1017,12 +1033,23 @@ const A = {
     const key = (h) => [h.itemId, h.date, h.miles, h.notes].join('|');
     const have = new Set(S.history.map(key));
     let added = 0;
+    let updated = 0;
     for (const h of d.history || []) {
       if (have.has(key(h))) continue;
       const { id, ...rest } = h;
-      await addHistory({ ...rest });
+      // Same item on the same date is the same service: newer data replaces it.
+      const same = rest.date ? S.history.find((x) => x.itemId === rest.itemId && x.date === rest.date) : null;
+      if (same) {
+        const rec = { ...same, ...rest, id: same.id };
+        if (!rest.approx) delete rec.approx;
+        await DB.put('history', rec);
+        S.history = S.history.map((x) => (x.id === same.id ? rec : x));
+        updated++;
+      } else {
+        await addHistory({ ...rest });
+        added++;
+      }
       have.add(key(h));
-      added++;
     }
     const haveM = new Set(S.mileage.map((m) => m.date + '|' + m.miles));
     for (const m of d.mileage || []) {
@@ -1044,7 +1071,7 @@ const A = {
     pendingRestore = null;
     closeSheet();
     go('#/history');
-    toast(`Added ${plural(added, 'entry').replace('entrys', 'entries')}`);
+    toast(`Added ${plural(added, 'entry').replace('entrys', 'entries')}${updated ? ', updated ' + updated : ''}`);
   },
   'do-restore': async () => {
     const p = pendingRestore;

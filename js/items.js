@@ -53,6 +53,22 @@ export const ITEMS = {
     confNote: '5,000 is your JB4 choice. Tuner pages say 5,000 to 8,000 miles or once a year. BMW\'s own interval comes from the car, at roughly 10,000 miles per service.',
     bmwSays: 'The car works out the date and miles itself (Condition Based Service). The booklet counts each engine oil service as roughly 10,000 miles. Your 2022 owner\'s manual (verified, the edition you supplied) says to top up with BMW Longlife-01 FE, Longlife-14 FE+ or Longlife-17 FE+, viscosity SAE 0W-20 or 0W-30 (a sign in the engine compartment shows which), and says: "Do not use oil additives." It lists no engine oil capacity. It says to check the oil level electronically after refueling.',
   },
+  ceratec: {
+    id: 'ceratec',
+    name: 'Engine flush + Cera Tec',
+    short: 'Your own routine: a Liqui Moly engine flush and Cera Tec additive with the oil change, about every 30,000 miles. Plain oil changes in between.',
+    miles: 30000,
+    months: null,
+    quiet: true,
+    tag: 'Your routine',
+    why: 'You do this about every 30,000 miles and plain oil changes in between. This item only tracks your routine. BMW\'s owner\'s manual says: "Do not use oil additives."',
+    source: 'Your routine. BMW\'s owner\'s manual advises against oil additives.',
+    bmwSays: 'Not on BMW\'s schedule. Your 2022 owner\'s manual (verified) says: "Do not use oil additives." It says nothing about engine flushes.',
+    confidence: 'yours',
+    confNote: 'Your routine. BMW\'s manual advises against oil additives.',
+    diy: 'easy',
+    diyNote: 'Done with the oil change. Follow the product instructions.',
+  },
   plugs: {
     id: 'plugs',
     name: 'Spark plugs',
@@ -425,7 +441,7 @@ export const BOOKLETS = [
 ];
 
 export const ORDER = [
-  'oil', 'plugs', 'coils', 'airfilter', 'cabin', 'keybattery', 'brakefluid', 'atf', 'transfer',
+  'oil', 'ceratec', 'plugs', 'coils', 'airfilter', 'cabin', 'keybattery', 'brakefluid', 'atf', 'transfer',
   'diffs', 'coolant', 'cooling', 'oilleaks', 'rotation', 'tires', 'alignment', 'other', 'brakes', 'wipers', 'battery', 'walnut',
   'vehiclecheck',
 ];
