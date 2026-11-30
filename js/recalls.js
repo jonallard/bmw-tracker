@@ -2,6 +2,9 @@
 // results are cached on the phone so the last answer shows offline.
 // NHTSA looks recalls up by make, model and year, not by VIN, so a hit means
 // "applies to this model year". The official VIN check stays one tap away.
+// Checked against the live API (Nov 2026): the model name "330i" returns this car's
+// recalls, "330i xDrive" and "3 Series" return nothing, and the API allows browser
+// requests from other sites (CORS), so this works from the installed app.
 
 export const NHTSA_VIN_URL = 'https://www.nhtsa.gov/recalls';
 const VPIC = 'https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/';
@@ -35,6 +38,12 @@ export function modelNames(vehicle) {
   return [...new Set(names.filter(Boolean).map((n) => n.trim()))];
 }
 
+// NHTSA sends dd/mm/yyyy. Return yyyy-mm-dd, or '' if it is not that shape.
+export function isoDate(v) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v).trim());
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+
 export function normalize(row) {
   return {
     id: String(row.NHTSACampaignNumber || row.nhtsaCampaignNumber || ''),
@@ -42,7 +51,10 @@ export function normalize(row) {
     summary: row.Summary || row.summary || '',
     consequence: row.Consequence || row.consequence || '',
     remedy: row.Remedy || row.remedy || '',
-    date: row.ReportReceivedDate || row.reportReceivedDate || '',
+    date: isoDate(row.ReportReceivedDate || row.reportReceivedDate || ''),
+    parkIt: !!(row.parkIt || row.ParkIt),
+    parkOutSide: !!(row.parkOutSide || row.ParkOutSide),
+    ota: !!(row.overTheAirUpdate || row.OverTheAirUpdate),
   };
 }
 

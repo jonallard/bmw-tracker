@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.6 (Nov 30, 2026)';
+const APP_VERSION = '1.7 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -448,7 +448,9 @@ function recallsView() {
   const open = (rc.items || []).filter((r) => !handled.includes(r.id));
   const done = (rc.items || []).filter((r) => handled.includes(r.id));
   const veh = rc.vehicle ? `${rc.vehicle.year} ${rc.vehicle.make} ${rc.vehicle.model}` : '2022 BMW 330i';
-  const card = (r, isOpen) => `<section class="card"><h2>${esc(r.id)}${r.component ? ' · ' + esc(r.component) : ''}</h2>
+  const card = (r, isOpen) => `<section class="card${r.parkIt || r.parkOutSide ? ' warn' : ''}"><h2>${esc(r.id)}${r.component ? ' · ' + esc(r.component) : ''}</h2>
+    ${r.parkIt ? '<p><b>NHTSA says: do not drive this vehicle until it is fixed.</b></p>' : ''}${r.parkOutSide ? '<p><b>NHTSA says: park outside until it is fixed.</b></p>' : ''}
+    ${r.date ? `<p class="muted small">Reported ${esc(fmtDate(r.date))}${r.ota ? '. Fixed with an over-the-air update.' : ''}</p>` : ''}
     <p>${esc(r.summary)}</p>
     ${r.consequence ? `<p><b>Risk:</b> ${esc(r.consequence)}</p>` : ''}
     ${r.remedy ? `<p><b>Fix:</b> ${esc(r.remedy)}</p>` : ''}
