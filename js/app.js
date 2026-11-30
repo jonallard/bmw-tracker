@@ -4,7 +4,7 @@ import * as DB from './db.js';
 import * as C from './calc.js';
 
 const APP_ID = 'bmw-care';
-const APP_VERSION = '1.3 (Nov 30, 2026)';
+const APP_VERSION = '1.4 (Nov 30, 2026)';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -19,14 +19,11 @@ const num = (v) => {
 };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const browserOk = () => { try { return sessionStorage.getItem('browserOk') === '1'; } catch { return false; } };
-const needsInstall = () => isIOS() && !isStandalone() && !S.settings.setupDone && !browserOk();
 const isStandalone = () =>
   (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 
 // ---------------------------------------------------------------- state
 const S = { settings: {}, bmw: {}, recalls: {}, over: {}, history: [], mileage: [], persisted: null, ready: false };
-let draft = null; // setup wizard answers
 let installDismissed = false;
 
 async function load() {
@@ -483,54 +480,16 @@ function watchView() {
       <p>Cross-check a suspected problem with a BMW specialist or a model-specific owner forum. Your JB4 tune may change what a shop says is covered.</p></section>`;
 }
 
-// ---------------------------------------------------------------- INSTALL + SETUP
-function installView() {
-  return `<div class="install">
-    <h1 class="title">Add 330i Care to your Home Screen first</h1>
-    <p>Do this before anything else. Safari and the Home Screen app keep separate data, so anything you enter in Safari will not carry over.</p>
-    <ol class="big-steps">
-      <li><span class="n">1</span><span>Tap the <b>Share</b> button <svg class="share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> in Safari's toolbar.</span></li>
-      <li><span class="n">2</span><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li>
-      <li><span class="n">3</span><span>Tap <b>Add</b>, then open the new <b>330i Care</b> icon.</span></li>
-    </ol>
-    <p class="muted small">On iPhone with Chrome or another browser, open this page in Safari first.</p>
-    <button class="link" data-act="browser-ok">Use it in this browser anyway</button>
-    <p class="muted small">If you do, your data stays in this browser only.</p></div>`;
-}
-
-function newDraft() {
-  return { step: 1, miles: String(START_MILES), air: 'unknown', origs: 'unknown', oilDate: '', oilMiles: '' };
-}
-const setPath = (o, path, v) => {
-  const k = path.split('.');
-  while (k.length > 1) o = o[k.shift()];
-  o[k[0]] = v;
-};
-const seg3 = (act, cur, opts) =>
-  `<div class="seg">${opts.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
-
-function setupView() {
-  if (!draft) draft = newDraft();
-  const d = draft;
-  if (d.step === 1)
-    return `<div class="steps-bar">Step 1 of 2</div><h1 class="title">Welcome</h1>
-      <p>Set up takes about a minute. Everything after the odometer is optional.</p>
-      <label class="field">What does the odometer say right now?
-        <input type="text" inputmode="numeric" pattern="[0-9]*" data-draft="miles" value="${esc(d.miles)}" data-focus></label>
-      <div class="btns"><button class="btn primary block" data-act="s-next">Next</button>
-      <button class="btn ghost block" data-act="restore">I already have a backup file. Restore it.</button></div>`;
-  return `<div class="steps-bar">Step 2 of 2</div><h1 class="title">Three quick questions</h1>
-    <p class="muted">Skip any you don't know. Anything left blank shows up on your list as "Check it" so you can answer it later.</p>
-    <section class="card"><h2>Your Dinan air filter</h2>
-      <p class="muted small">Is it washable (reusable) or paper?</p>${seg3('s-air', d.air, [['washable', 'Washable'], ['replace', 'Paper'], ['unknown', 'Not sure']])}</section>
-    <section class="card"><h2>Original parts</h2>
-      <p class="muted small">Have the spark plugs, ignition coils, or the transmission, transfer case or differential fluid ever been replaced?</p>
-      ${seg3('s-origs', d.origs, [['yes', 'No, all original'], ['some', 'Some were'], ['unknown', 'Not sure']])}
-      ${d.origs === 'some' ? '<p class="muted small">Okay. Those stay on your list as "Check it" and you can answer each one.</p>' : ''}</section>
-    <section class="card"><h2>Last oil change</h2>
-      <div class="grid2"><label class="field">Date<input type="date" max="${C.today()}" data-draft="oilDate" value="${esc(d.oilDate)}"></label>
-      <label class="field">Mileage<input type="text" inputmode="numeric" data-draft="oilMiles" value="${esc(d.oilMiles)}"></label></div></section>
-    <div class="btns sticky"><button class="btn ghost" data-act="s-back">Back</button><button class="btn primary" data-act="s-finish">Finish</button></div>`;
+// ---------------------------------------------------------------- FIRST RUN
+// No setup screens. The first time the app opens (or after a wipe) it starts with
+// your car's details and a starting odometer. Update mileage once and you are set.
+async function seedDefaults() {
+  await DB.batch([
+    { store: 'mileage', put: { date: C.today(), miles: START_MILES, source: 'preset' } },
+    { store: 'meta', put: { key: 'bmw', value: {} } },
+    { store: 'meta', put: { key: 'settings', value: { ...S.settings, setupDone: true, setupAt: new Date().toISOString(), airFilterType: S.settings.airFilterType || 'unknown' } } },
+  ]);
+  await load();
 }
 
 // Work out when the last service was from a My BMW "due in" number.
@@ -538,27 +497,6 @@ function bmwLast(id, milesLeft, dueDate) {
   return { miles: null, date: dueDate ? C.addMonths(dueDate, -FACTORY.brakeFluidMonths) : null };
 }
 const historyRec = (itemId, o) => ({ itemId, date: null, miles: null, cost: null, shop: '', notes: '', photo: null, source: 'setup', createdAt: Date.now(), ...o });
-
-async function finishSetup() {
-  const d = draft;
-  const miles = num(d.miles);
-  const now = C.today();
-  const ops = [{ store: 'mileage', put: { date: now, miles, source: 'setup' } }];
-  if (d.origs === 'yes')
-    for (const id of ORDER)
-      if (ITEMS[id].setupNever) ops.push({ store: 'history', put: historyRec(id, { miles: 0, notes: 'Original, never replaced', source: 'original' }) });
-  const om = num(d.oilMiles);
-  const od = d.oilDate && d.oilDate <= now ? d.oilDate : null;
-  if (om != null || od) ops.push({ store: 'history', put: historyRec('oil', { date: od, miles: om }) });
-  ops.push({ store: 'meta', put: { key: 'bmw', value: {} } });
-  ops.push({ store: 'meta', put: { key: 'settings', value: { ...S.settings, setupDone: true, setupAt: new Date().toISOString(), airFilterType: d.air } } });
-  await DB.batch(ops);
-  await load();
-  draft = null;
-  go('#/');
-  toast('All set. Tap any "Check it" row to answer it.');
-  if (navigator.onLine) runRecallCheck(false);
-}
 
 // ---------------------------------------------------------------- sheets
 function milesSheet() {
@@ -1001,9 +939,10 @@ const A = {
   'do-wipe': async () => {
     await DB.replaceAll({});
     await load();
-    draft = null;
+    await seedDefaults();
     closeSheet();
-    go('#/setup');
+    go('#/');
+    toast('Data deleted. Starting fresh.');
   },
   // setup
   resolve: (t) => resolveSheet(t.dataset.id),
@@ -1037,20 +976,6 @@ const A = {
     toast('Saved');
     render();
   },
-  'browser-ok': () => {
-    try { sessionStorage.setItem('browserOk', '1'); } catch { /* ignore */ }
-    render(true);
-  },
-  's-next': () => {
-    const v = num(draft.miles);
-    if (v == null || v < 0) return toast('Enter the odometer reading first');
-    draft.step = 2;
-    render(true);
-  },
-  's-back': () => { draft.step = 1; render(true); },
-  's-air': (t) => { draft.air = t.dataset.v; render(); },
-  's-origs': (t) => { draft.origs = t.dataset.v; render(); },
-  's-finish': () => finishSetup(),
 };
 
 document.addEventListener('click', (e) => {
@@ -1061,10 +986,6 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     Promise.resolve(fn(t, e)).catch((err) => { console.error(err); toast('Something went wrong'); });
   }
-});
-document.addEventListener('input', (e) => {
-  const p = e.target.dataset && e.target.dataset.draft;
-  if (p && draft) setPath(draft, p, e.target.value);
 });
 document.addEventListener('change', async (e) => {
   const t = e.target;
@@ -1096,20 +1017,14 @@ function go(hash) {
 }
 function render(scrollTop) {
   if (!S.ready) return;
-  let hash = location.hash || '#/';
-  if (!S.settings.setupDone && hash !== '#/setup') {
-    history.replaceState(null, '', '#/setup');
-    hash = '#/setup';
-  }
+  const hash = location.hash || '#/';
   const view = $('#view');
   const keep = scrollTop ? 0 : window.scrollY;
   let html;
   let tab = 'home';
   let chrome = true;
   const m = /^#\/item\/(\w+)/.exec(hash);
-  if (needsInstall()) { html = installView(); chrome = false; }
-  else if (hash === '#/setup') { html = setupView(); chrome = false; }
-  else if (m) { html = itemView(m[1]); chrome = false; }
+  if (m) { html = itemView(m[1]); chrome = false; }
   else if (hash === '#/history') { html = historyView(); tab = 'history'; }
   else if (hash === '#/more') { html = moreView(); tab = 'more'; }
   else if (hash === '#/recalls') { html = recallsView(); tab = 'more'; }
@@ -1140,6 +1055,7 @@ window.addEventListener('hashchange', () => {
     $('#view').innerHTML = `<div class="banner warn"><b>This browser blocked local storage.</b> The app needs it to save your data. Open it from the Home Screen icon, not a private tab.</div>`;
     return;
   }
+  if (!S.settings.setupDone) await seedDefaults();
   S.ready = true;
   lastHash = location.hash;
   render(true);
@@ -1153,7 +1069,7 @@ window.addEventListener('hashchange', () => {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || reloaded) return;
       reloaded = true;
-      if (document.querySelector('.sheet') || draft) toast('Update ready. Close and reopen the app.');
+      if (document.querySelector('.sheet')) toast('Update ready. Close and reopen the app.');
       else location.reload();
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});

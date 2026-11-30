@@ -7,3 +7,5 @@ Files: `index.html`, `css/app.css`, `js/` (items, calc, db, app), `sw.js` (offli
 Edit service items and starting intervals in `js/items.js`. The due-date logic is in `js/calc.js`.
 
 Host: any static host. On GitHub Pages, serve the repo root. All paths are relative, so a project subpath works.
+
+No setup screens: the app opens straight to the list with the car's details and a starting odometer preloaded (`START_MILES` in `js/items.js`). Answer "Check it" rows by tapping them.
